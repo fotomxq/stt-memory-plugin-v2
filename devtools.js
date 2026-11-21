@@ -6,6 +6,8 @@ import { VERSION, DATA_VERSION, MODULE_NAME, DIMENSIONS, HOST_EVENTS } from './c
 import { hasHost, probeCapabilities, currentCharScope } from './host/st-api.js';
 import { interceptorStats } from './host/interceptor.js';
 import { readInject, injectAvailable } from './host/inject.js';
+// v3.52.21：请求级注入兜底读数（真机取证：TauriTavern 的扩展提示词未进入请求体）
+import { requestInjectStats } from './host/inject-request.js';
 import { getSettings } from './adapters/settings.js';
 import { statusText } from './ui/commands.js';
 // v3.45.0（`docs/D22` W5 `技-26`）：宿主输入框探针与降级链（只读探针经 `FTT.inputBox()` 暴露）
@@ -38,6 +40,8 @@ export function buildSnapshot(extra) {
         probe,
         interceptor: interceptorStats(),
         inject: { available: injectAvailable(), key: MODULE_NAME, length: readInject().length },
+        // v3.52.21：请求级注入兜底的读数（insets 增长 = 扩展提示词没进请求、由兜底写进去了）
+        requestInject: (() => { try { return requestInjectStats(); } catch (e) { return { bound: false, reason: String((e && e.message) || e) }; } })(),
         settings: getSettings(),
         update: {
             config: updateConfig(), state: readUpdateState(), status: updateStatusText(), hasUpdate: hasUpdate(),

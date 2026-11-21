@@ -1,6 +1,7 @@
 # docs 文档索引 · FTT记忆组件 V2
 
-> 文档版本：v3.29 ｜ 日期：2026-10-27 ｜ 类型：**设计稿（不发版）** ｜ 状态：生效
+> 文档版本：v3.30 ｜ 日期：2026-10-27 ｜ 类型：**设计稿（不发版）** ｜ 状态：生效
+> v3.30 变更（**v3.52.21 本地注入策略修复轮**，来源稿 `docs/D62` v1.0）：新增 `D62-注入请求级兜底设计稿.md` —— **TauriTavern（SillyTavern 1.13.4 前端）的 Chat Completion 组装未把 `extension_prompts` 带进请求体**（插件推送成功 `lastPush.chars=11657`、`readInject` 正常，但 11-08 起 75 份留档请求零命中 `# FTT 记忆注入`）；修复为**请求级注入兜底**（`CHAT_COMPLETION_SETTINGS_READY` 把注入块写进本次请求 `messages`，已有标记则跳过）；实施规格 1 条（`技-67`）；立项 `docs/D17` **U302**（§1.35，区间改 **U1–U302**）· `docs/D22` **§4.40 W40**（1 项）。
 > v3.29 变更（**城镇发展 + 报告 HTML 化设计轮**，用户直接要求；只动 `docs/`）：
 >   ① 新增 `D57-城镇发展设计稿.md` —— **场景页右侧栏「🏙 城镇发展」**（跨「场景树 / 地图」常驻），数据落**新原子容器 `towns`**：三向度（向好 / 平衡 / 向坏）· 发展指数 **0–100** · 归属版图 + 规模五档 · `devHistory` 每次变化必留痕 · 六处接线 + **`DATA_VERSION` 3→4** · **从属注入** `[场景地点]`（≤3 行、优先级最低、无独立小节）· 不做经济模拟；立项 `docs/D17` **U283–U290** · `docs/D22` **§4.35 W35**（7 条）。
 >   ② 新增 `D58-报告HTML化约定设计稿.md` 与目录 `docs/reports/` —— **报告双轨**：MD＝契约与门禁载体 / HTML＝阅读与效果预览版；`开发守则.md` 升 **v1.12** 新增 **§2.9**（同名同前缀 · 自包含无外链 · 界面类须含静态 mockup · **MD 更新即迁移**）；首个实例 `docs/reports/D57-城镇发展设计稿.html`（三态 mockup）；立项 `docs/D17` **U291** · `docs/D22` **§4.36 W36**（`技-64`）。
@@ -992,12 +993,13 @@ docs/
 ├── D59-角色关注与物品清理设计稿.md    # 设计层（**数据**：W37 —— 角色「关注」标记免自动清理（`snapshots[].watch`，不进内容哈希）· 物品归属 `owner` · 「清理未关注角色的物品」两步式（只读清单 → 危险确认 → 逐条墓碑删除）；含 5 条实施规格与边界登记）
 ├── D60-存档分区设计稿.md    # 设计层（**数据**：W38 —— 存档（聊天）分区：分区键 `chatKey` / 本档与历史遗留可见 / 其它存档隐藏且不参与注入与自动清理 / 「归入当前」只补空归属 / fail-open；含 4 条实施规格与边界登记）
 ├── D61-存档隔离补全设计稿.md  # 修复层（**数据**：旧存档遗留默认隐藏 + 横幅会话级显示开关 · 货币流水/长期收支读接口按存档分档 · 楼层收缩只维护本档 · 归属证据②加固；`数-52`；事实 `D17` U301，执行视图 `D22` W39）
+├── D62-注入请求级兜底设计稿.md  # 修复层（**技术**：TauriTavern 的 Chat Completion 组装未把 `extension_prompts` 带进请求体 → 请求级注入兜底（`CHAT_COMPLETION_SETTINGS_READY` 写进本次 `messages`、已有标记跳过、文本补全追加 `prompt`）；`技-67`；事实 `D17` U302，执行视图 `D22` W40）
 ├── D51-分段总结开篇保留与设计审查设计稿.md    # 设计层（**数据**：用户要求「情节的前 10 条禁止被分段总结」+「核对既有设计」——新增头部保留窗口 `PLOT_SEGMENT_HEAD_N = 10`（自动计划与手动勾选同一口径、`skippedHead` 如实回报）；审查发现并修 2 处真缺陷：手动勾选不受保留约束 · **已覆盖情节仍被切进批次**（混合批次整批重算、可能新增重复段落）；§8 实施规格 `数-41`）
 ├── 勘误-历史档过时条目.md      # 过时登记（只增；历史档不改）
 ├── 排障-面板不显示.md          # 专项层
 ├── 更新检查机制.md             # 专项层
 ├── reports/                  # **报告层（HTML）**：报告默认 HTML，与来源 MD 同名同前缀、自包含（`开发守则.md` §2.9）；已收录 `docs/reports/D57-城镇发展设计稿.html` 与 `docs/reports/D58-报告HTML化约定设计稿.html`
-└── history/                  # 历史批次层（只读留痕，295 份）
+└── history/                  # 历史批次层（只读留痕，296 份）
     ├── README.md             # 历史层说明 + 命名规则 + 已失效条目前往勘误表
     ├── P0-… P1-… … P7-…      # 基础阶段
     ├── P8 P8b…P8z            # V1 功能对齐批次
@@ -1061,9 +1063,9 @@ docs/
 > 本表由 `scripts/check-docs-facts.js` **逐行实测核对**（表内声明值 ≠ 代码实测值 → 门禁失败）；
 > 单测/冒烟的**断言数与项数**由各自的 runner（`tests/unit/run.js` / `tests/smoke-test.js`）自查。
 
-| 口径 | 权威来源 | 当前值（v3.52.20） |
+| 口径 | 权威来源 | 当前值（v3.52.21） |
 | --- | --- | --- |
-| 版本号 | `manifest.json` / `package.json` / `core/constants.js` / `CHANGELOG.md` 首条（四处一致） | `3.52.20` |
+| 版本号 | `manifest.json` / `package.json` / `core/constants.js` / `CHANGELOG.md` 首条（四处一致） | `3.52.21` |
 | 版本号规则 | `开发守则.md` §3.1（`scripts/check-version-sync.js` 强制） | 在 **`3.XX.XX`** 基础上**追加**：新增能力 → `3.<minor+1>.0`；纯修复 → `3.<minor>.<patch+1>`；**主版本固定 3**（改主版本须用户明确要求）；minor/patch **位数不限**（`3.25.9 → 3.25.10 → 3.100.0` 照常追加）；tag 与版本同名 |
 | 数据模型版本 | `core/constants.js#DATA_VERSION` | `3`（v3.51.0：+`ledger` / +`deals` 两个原子容器；迁移只补容器 + `history` 回填） |
 | 维度数 / 原子层维度数 | `core/constants.js#DIMENSIONS` / `#ATOM_DIM_KEYS` | 17 / 16（v3.47.3：+`maps`；v3.51.0：+`ledger` / +`deals`） |
@@ -1071,7 +1073,7 @@ docs/
 | 提示词模板数 | `core/config.js#PROMPT_TEMPLATES_V2` | 38（v3.45.5：+`resumeRepair`；v3.46.1：+`triLink`；v3.47.0：+`resumeBatch`；**v3.47.3：+`maps`** 地图抽取模板，全文在 `core/map-prompt.js`） |
 | 设定子页数 / 配置控件数 | `ui/settings-pages.js`（`settingsPagesInfo()`） | **15 / 205**（v3.52.17：分析页 +3） |
 | 面板分页数 | `ui/panel.js#PANEL_TABS` | 13 |
-| 单测规模 | `tests/unit/`（`node tests/unit/run.js`） |  272 文件 / 3950 断言 |
+| 单测规模 | `tests/unit/`（`node tests/unit/run.js`） | 273 文件 / 3957 断言 |
 | 冒烟规模 | `tests/smoke-test.js` | 224 项 |
 | 黄金样本 | `tests/fixtures/v1-golden*.json` | 54 份（oracle = 真实 V1 v1.206） |
 | 词条数 | `i18n/zh-cn.json` | 54 条 × 2 语言 |
@@ -1079,7 +1081,7 @@ docs/
 | NSFW 弱级信号词 | `core/nsfw-level.js#NSFW_WEAK_SIGNALS` | 78 条 |
 | 调试桥只读方法数 | `ui/debug.js#buildBridgeMethods` | 62 个（含 `ftt.dataHealth` / `ftt.dataHealthText`，v3.13.0；`ftt.writeStats`，v3.15.1；`ftt.plotScope`，v3.20.0；`ftt.chunkPlan`，v3.23.0；v3.25.0 追加日志/时间线/异常/条目/搜索/配置/楼层/同步日志/批量/探针 10 个；v3.26.0 追加 `ftt.localDir`；v3.42.0 追加 `ftt.tokenCost`；v3.45.1 追加 `ftt.conflicts` / `ftt.conflictLog`（只读：待确认项与记录）；**v3.45.4 追加 `ftt.perf` / `ftt.perfJank` / `ftt.perfTargets` / `ftt.perfBaseline`（性能四件套）+ `ftt.readonly` / `ftt.catalog`（只读清单与调试面口径）；v3.45.9 追加 `ftt.inputBox`（宿主输入框写入能力：探针 / 候选 DOM 事实 / 克隆体演练）；v3.46.0 追加 `ftt.writeLedger`（本次保存的物理写清单）—— 全部只读，写方法 0 个**） |
 | UI 类名数 | `style.css`（`scripts/check-docs-facts.js#uiClassNameCounts` 实测） | **369 / 336**（含 `--modifier` 的去重数 / 剥离 `--modifier` 后的基类数；口径见该函数注释。v3.43.0 `应-11` 起由门禁实测核对，取代 `docs/D9` 长期挂着的「226 · 未登记口径 · 未验证」） |
-| 历史批次档数 | `docs/history/*.md` |  295 份（不含本层 `README.md`） |
+| 历史批次档数 | `docs/history/*.md` | 296 份（不含本层 `README.md`） |
 | 每段正文数（分段口径） | `core/chunk.js#SUMMARY_CHUNK_DEFAULT` | **3**（`cfg.summaryChunkSize` 由它派生；批量摘要 / 多楼·全量提取 / 推演世界共用） |
 
 > `history/` 与仓库其它文档里的数字是**当时的快照**，不随版本更新 —— 与上表冲突时以上表为准；

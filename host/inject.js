@@ -304,6 +304,12 @@ async function buildAndPushInject(o) {
 /** 重置注入态（clearInject 时同步清掉「上一次非空注入」记忆，V1 同款） */
 export function resetInjectMemory() { lastInjectText = ''; return true; }
 
+/**
+ * v3.52.21：最近一次成功构建的注入文本（空串 = 无可注入内容）。
+ * 只给 `host/inject-request.js` 的「请求级兜底」取用 —— 保证兜底与面板读数/预算/召回口径一致。
+ */
+export function lastInjectTextOf() { return lastInjectText; }
+
 /** 注入通道是否可用 */
 export function injectAvailable() {
     const ctx = getCtx();

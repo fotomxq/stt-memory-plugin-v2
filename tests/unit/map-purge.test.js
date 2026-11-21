@@ -57,7 +57,7 @@ A('A2 **到点执行**：v3.52.20 ≥ `MAP_PURGE_VERSION` → `applyPlannedMapPu
     const pre = versionAtLeast('3.52.19', MAP_PURGE_VERSION);        // 更低版本 → false（本版之前只预备）
     const now = versionAtLeast(VERSION, MAP_PURGE_VERSION);
     return r.ok === true && r.removed === 2 && now === true && pre === false
-        && state.maps.length === 0 && VERSION === '3.52.20' && MAP_PURGE_VERSION === '3.52.20';
+        && state.maps.length === 0 && VERSION === '3.52.21' && MAP_PURGE_VERSION === '3.52.20';
 })(), 'n/a');
 A('A3 清理例程（下一版执行）：条目/关联行/墓碑/内容墓碑/配置键全部清干净，其它维度不受影响', (() => {
     boot();

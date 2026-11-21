@@ -3,6 +3,31 @@
 > 本文件为 V2（SillyTavern 原生扩展）的版本史；V1（酒馆助手 iframe 脚本）版本史见 V1 仓库 `CHANGELOG.md`。
 > 版本号与 git tag 同名（`vX.Y.Z`），由 `scripts/check-version-sync.js` 校验。
 
+## v3.52.21（2026-11-21）· **本地注入策略修复**：请求级注入兜底（TauriTavern 扩展提示词未进入请求体）
+
+**用户要求**（原话）：「本地注入策略异常，请核对酒馆内的插件及本地最新版，核对没有正常注入的原因并修复。」（补充：「本地酒馆是 TauriTavern。核心问题是该插件注入问题，没正确注入。」）
+**登记**：批次档 `docs/history/P10c174-W40注入请求级兜底.md` ｜ 设计稿 `docs/D62-注入请求级兜底设计稿.md`
+
+### 一、事实核对（改前）
+
+真机（TauriTavern 2.4.0 / SillyTavern 1.13.4 前端）只读取证：`probe.setExtensionPrompt/extensionPrompts = true`；
+拦截器 `calls=32`、`lastPush={ok:true,chars:11657,injected:true,ms:7}`；`readInject().length=11657`。
+但 11-08 起留存的 **75 份** `llm-api-*.request.json` **零命中** `# FTT 记忆注入` / `记忆结束。`；
+世界引擎插件的 `【世界信息】` 同样零命中 —— **宿主 Chat Completion 组装没有把 `extension_prompts` 带进请求体**。
+
+### 二、修复
+
+* 新增 `host/inject-request.js`：监听 `CHAT_COMPLETION_SETTINGS_READY`（主）/ `GENERATE_AFTER_DATA`（次），
+  请求里没有 `# FTT 记忆注入` 时，把最近一次成功构建的注入块作为 `system` 消息插到**最后一条 user 之前**；
+  已有标记（浏览器版酒馆扩展提示词已生效）→ **跳过，绝不重复注入**；文本补全追加 `prompt` 末尾；
+* `host/inject.js` 新增只读出口 `lastInjectTextOf()`；`index.js` 在 `init` 绑定、`teardown` 解绑；
+  `devtools.js` 快照新增 `requestInject` 读数（`inserts/skips/chars`）；
+* 只改本次请求数据：不写持久化、不调 AI、不加配置键、`DATA_VERSION` 不变。
+
+### 三、测试与门禁
+
+新增 `inject-request.test.js`（7 项）；全量单测 **273 文件 / 3957 断言**；冒烟 224 项；`npm run gate` 全绿。
+
 ## v3.52.20（2026-11-20）· **自动修复频率闸门**：分析 10 次才触发 1 次
 
 **用户要求**（原话）：「避免高频触发自动修复，尤其是非手动形式的触发，必须在分析10次及以上才会触发1次。」

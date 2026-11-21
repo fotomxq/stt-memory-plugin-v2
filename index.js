@@ -10,6 +10,8 @@ import { hasHost, probeCapabilities, getCtx } from './host/st-api.js';
 import { bindCoreEvents, eventTypeAvailability, installErrorCapture, uninstallErrorCapture, errorCaptureState, bindAutoPullVisible, unbindAutoPullVisible } from './host/events.js';
 import { installGlobalInterceptor, uninstallGlobalInterceptor, interceptorStats, resetInterceptorStats } from './host/interceptor.js';
 import { clearInject, injectAvailable, pushMemoryInject, pushStats, setInjectRuntime, injectInFlight, readInject } from './host/inject.js';
+// v3.52.21（真机取证：扩展提示词未进入 TauriTavern 请求体）：请求级注入兜底（只改本次请求数据）
+import { bindRequestInject, unbindRequestInject, requestInjectStats } from './host/inject-request.js';
 // v3.50.0（W22 `技-51`）：楼层事件的注入刷新改**延迟去抖**（高频路径 ≈16ms/次；发送前那份由拦截器权威构建）
 import { scheduleInjectRefresh, flushInjectRefresh, cancelInjectRefresh, injectScheduleState } from './host/inject-schedule.js';
 import { getSettings, setSetting } from './adapters/settings.js';
@@ -960,6 +962,8 @@ export async function init() {
             CHARACTER_MESSAGE_RENDERED: onFloorChanged,
             CHAT_CHANGED: onChatChanged,
         });
+        // v3.52.21：请求级注入兜底（事件绑定失败不阻塞初始化；宿主无 eventSource 时为 bound:false）
+        try { runtime.requestInject = bindRequestInject(); } catch (e) { runtime.requestInject = { bound: false, reason: String((e && e.message) || e) }; }
     } catch (e) { runtime.lastError = String((e && e.message) || e); }
     try { bootstrapDiagnostics(); } catch (e) { /* 诊断入口失败不阻塞 */ }
     // 首次启动自动检查更新（不 await：绝不阻塞初始化与发送；失败静默）
@@ -2664,6 +2668,7 @@ export function teardown() {
     try { unmountSettingsPanel(); } catch (e) { /* noop */ }
     try { unmountPanel(); } catch (e) { /* noop */ }
     try { uninstallGlobalInterceptor(); } catch (e) { /* noop */ }
+    try { unbindRequestInject(); } catch (e) { /* noop */ }   // v3.52.21：请求级兜底解绑
     try { stopReadyProbe(); } catch (e) { /* noop */ }
     try { uninstallAllEntries(); } catch (e) { /* noop */ }
     try { closePanel(); } catch (e) { /* noop */ }

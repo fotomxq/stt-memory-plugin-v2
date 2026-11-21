@@ -1,9 +1,9 @@
 {
   "name": "FTT记忆组件",
   "title": "SillyTavern 长期记忆扩展（V2 原生扩展）",
-  "version": "3.52.20",
-  "updatedAt": "2026-11-20",
-  "generatedAt": "2026-11-20",
+  "version": "3.52.21",
+  "updatedAt": "2026-11-21",
+  "generatedAt": "2026-11-21",
   "intro": {
     "what": "SillyTavern 长期记忆扩展：自动提取 / 注入 / 维护剧情记忆。",
     "highlights": [
@@ -16,6 +16,14 @@
     "notes": ""
   },
   "changelog": [
+    {
+      "version": "3.52.21",
+      "date": "2026-11-21",
+      "title": "本地注入策略修复：请求级注入兜底（TauriTavern 扩展提示词未进入请求体）",
+      "points": [
+        "登记：批次档 docs/history/P10c174-W40注入请求级兜底.md ｜ 设计稿 docs/D62-注入请求级兜底设计稿.md### 一、事实核对（改前）真机（Ta…"
+      ]
+    },
     {
       "version": "3.52.20",
       "date": "2026-11-20",
