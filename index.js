@@ -91,7 +91,7 @@ import {
 import { importV1Data, mergeV1IntoCurrent } from './adapters/import-v1.js';
 // v3.50.7（`应-46` / U253）：JSON 存档导入的解析容错与逐容器回报落新模块（体量棘轮 + C11）
 import { importStatePayload } from './adapters/import-state.js';
-import { autoExtractLatest, analyzeFloors, analyzeFloor, extractSummary, extractStats, summaryDimsForPrompt, runAutoSummary, abortExtract, batchProgress, clearFloors, extractBusy, runSummarySeparate, summaryDimGroups, separateGroupingEnabled, lastExtractRecord, lastPreflightInfo } from './host/extract.js';
+import { autoExtractLatest, analyzeFloors, analyzeFloor, extractSummary, extractStats, summaryDimsForPrompt, runAutoSummary, runSummaryAllBatches, abortExtract, batchProgress, clearFloors, extractBusy, runSummarySeparate, summaryDimGroups, separateGroupingEnabled, lastExtractRecord, lastPreflightInfo } from './host/extract.js';
 import { calibrateBasics } from './host/preflight.js';
 import { listUnprocessedFloors, scanPendingFloors, collectFloorLinesInRange, buildFeedFloorText, hashFloorText, fixFloorJump, kernelStateReady, markFloorsProcessed } from './host/floors.js';   // v3.5.0：+fixFloorJump（自动修复的楼层突变步骤）；v3.24.1：+kernelStateReady（初始化顺序守卫）；v3.26.4：+markFloorsProcessed（用户登记未分析楼层为已分析）
 import { loadKernelCfg, saveKernelCfg } from './adapters/config-store.js';
@@ -2489,9 +2489,15 @@ export { syncEntryButtons, entryButtonsState, uninstallAllEntries, entryEnabled,
 export { popupInfo, popupAction, popupTabs, popupHtml, openPopup } from './ui/popup.js';
 export { panelInfo, panelTabs, panelHtml, panelAction, closePanel } from './ui/panel.js';
 
-/** 批量分段摘要（V1「⚡ 立即 AI 摘要」）：silent=true 覆盖全部未摘要 AI 楼 */
+/** 批量分段摘要（V1「⚡ 立即 AI 摘要」）：
+ *   · 默认（旧口径）：`runAutoSummary`（按 `feedFloors` 窗口；菜单等旧入口）；
+ *   · v3.52.22（用户要求）：`opts.allPending === true` → **全量分批**（从最早未分析楼开始，每批 10 条，
+ *     一批完成继续下一批，直到分析完成）—— 总览「⚡ 立即 AI 摘要」走这条。 */
 export async function runSummaryBatch(opts) {
-    const r = await runAutoSummary(opts || {});
+    const o = opts || {};
+    const r = (o.allPending === true)
+        ? await runSummaryAllBatches({ batchSize: 10, chunkSize: o.chunkSize, dims: o.dims, trigger: o.trigger, ai: o.ai })
+        : await runAutoSummary(o);
     runtime.extract = extractStats();
     return r;
 }

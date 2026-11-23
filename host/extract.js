@@ -661,6 +661,81 @@ export function summaryChunkSize() {
  *   · **协作式中断**：`abortExtract()` 后，段与段之间停止（在途请求完成后不再继续）
  * @returns {Promise<{ok:boolean, made:number, added:number, failed:number, floors:string, segments:number, aborted:number, reason?:string}>}
  */
+/**
+ * **总览「⚡ 立即 AI 摘要」的全量分批分析**（v3.52.22，用户要求）：
+ *   · 从**最早的未分析楼层**开始，**每批 10 条**（`o.batchSize`，默认 10；整批不足 10 条按剩余处理）；
+ *   · 每批内部仍按统一分段口径（`summaryChunkSize` 个正文/段 + 字符预算）逐段请求；
+ *   · 一批处理完**继续下一批**，直到未分析清单清空（或用户中断）；
+ *   · **自动分析（楼层保存后自动触发）不走这里** —— 仍是一次 1 层（`autoExtractLatest` → `analyzeFloor`）。
+ *   · 失败姿态：某段失败不中断整批；若一整批**没有任何进展**（清单条数不降）→ 停止并如实回报失败数，
+ *     避免 AI 持续报错时无限循环重投。
+ * @param {object} [opts] batchSize / chunkSize / dims / ai / trigger
+ * @returns {Promise<{ok:boolean, reason?:string, floors:string, batches:number, segments:number, made:number, added:number, failed:number, aborted:number, chunks:Array}>}
+ */
+export async function runSummaryAllBatches(opts) {
+    const o = opts || {};
+    const batchN = Math.max(1, Math.min(200, Math.floor(Number(o.batchSize) || 10)));
+    const out = { ok: false, reason: '', floors: '', batches: 0, segments: 0, made: 0, added: 0, failed: 0, aborted: 0, chunks: [] };
+    if (extractState.busy) return Object.assign(out, { reason: 'busy' });
+    extractState.busy = true;
+    extractState.busySince = Date.now();
+    abortRequested = false;
+    extractState.segTotal = 0;
+    extractState.segDone = 0;
+    extractState.aborted = 0;
+    try {
+        const lastId = (() => { try { return Number(liveLastFloorId()); } catch (e) { return -1; } })();
+        if (!Number.isFinite(lastId) || lastId < 0) return Object.assign(out, { reason: 'no-message' });
+        // v3.52.22：手动「立即 AI 摘要」= **用户显式要求把未分析的都分析完** → 不套用自动分析的
+        //   「跳过最近 2 楼（半成品）」窗口（自动分析仍由 `autoExtractLatest` 走 1 层/次）。
+        let pending = listUnprocessedFloors({});
+        if (!pending.length) return Object.assign(out, { ok: true, skipped: true, reason: 'nothing-pending', floors: '0-0' });
+        const lenOf = (id) => { try { return String(floorAnalyzableText(id) || '').length; } catch (e) { return 0; } };
+        const planSegs = (ids) => chunkFloorIdsByChars(ids, o.chunkSize, cfg.summaryChunkSize, cfg.summarySegMaxChars, lenOf);
+        const segsTotal = (() => { let n = 0; for (let i = 0; i < pending.length; i += batchN) n += planSegs(pending.slice(i, i + batchN)).length; return n; })();
+        extractState.segTotal = segsTotal;
+        extractState.segChunkSize = summaryChunkSize();
+        extractState.segRange = String(Math.min.apply(null, pending)) + '-' + String(Math.max.apply(null, pending));
+        while (pending.length) {
+            if (abortRequested) { extractState.aborted = 1; break; }
+            const batch = pending.slice(0, batchN);
+            out.batches += 1;
+            let progressed = false;
+            for (const c of planSegs(batch)) {
+                if (abortRequested) { extractState.aborted = 1; break; }
+                const r = await analyzeSegment(c.start, c.end, o);
+                extractState.segDone += 1;
+                out.chunks.push({ start: c.start, end: c.end, ok: !!(r && r.ok), added: Number(r && r.added) || 0 });
+                if (r && r.ok) { out.made += 1; out.added += Number(r.added) || 0; progressed = true; }
+                else { out.failed += 1; }
+            }
+            if (abortRequested) { extractState.aborted = 1; break; }
+            const beforeN = pending.length;
+            pending = listUnprocessedFloors({});
+            // 整批没有任何进展（全失败）→ 停止，避免无限重投
+            if (!progressed || pending.length >= beforeN) break;
+        }
+        const doneAll = pending.length === 0;
+        out.ok = out.made > 0 || (doneAll && out.failed === 0);
+        const first = out.chunks.length ? out.chunks[0].start : -1;
+        const last = out.chunks.length ? out.chunks[out.chunks.length - 1].end : -1;
+        out.floors = first < 0 ? '0-0' : (first + '-' + last);
+        if (!out.ok && !out.reason) out.reason = out.failed ? 'ai-error' : 'no-progress';
+        if (out.made > 0) {
+            try { dbgLog('摘要', { action: '全量分批分析（⚡ 立即 AI 摘要）', batches: out.batches, segments: out.made, failed: out.failed, floors: out.floors, ranges: out.chunks.slice(0, 8).map((x) => x.start + '-' + x.end) }); } catch (e) { /* 忽略 */ }
+        }
+        return out;
+    } catch (e) {
+        return Object.assign(out, { ok: false, reason: 'error', error: String((e && e.message) || e) });
+    } finally {
+        extractState.busy = false;
+        extractState.busySince = 0;
+        extractState.segTotal = 0;
+        extractState.segDone = 0;
+        extractState.segRange = '';
+    }
+}
+
 export async function runAutoSummary(opts) {
     const o = opts || {};
     if (extractState.busy) return { ok: false, reason: 'busy', made: 0, added: 0, failed: 0, floors: '', segments: 0, aborted: 0 };

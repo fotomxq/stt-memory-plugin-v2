@@ -159,7 +159,7 @@ await A('A1 工具行动作：⚡ 批量摘要 / 单楼 / 📤 立即注入 各�
     const alias = await panelAction('extractNow', {});
     const noteAlias = panelState().note;
     return all.ok === true && one.ok === true && inj.ok === true && alias.ok === true
-        && noteAll.indexOf('摘要完成：2 段（每段 ≤3 个正文） · 读取楼层 4-9 · 新增 3 条') >= 0
+        && noteAll.indexOf('摘要完成：0 批 · 2 段（每段 ≤3 个正文） · 读取楼层 4-9 · 新增 3 条') >= 0
         && noteOne.indexOf('第 4 楼：新增 2 条') >= 0
         && noteInj.indexOf('已注入：召回 1 条 · 12 字') >= 0 && noteAlias.indexOf('已注入：召回 1 条 · 12 字') >= 0;
 }, panelState().note);

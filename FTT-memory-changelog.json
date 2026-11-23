@@ -1,9 +1,9 @@
 {
   "name": "FTT记忆组件",
   "title": "SillyTavern 长期记忆扩展（V2 原生扩展）",
-  "version": "3.52.21",
-  "updatedAt": "2026-11-21",
-  "generatedAt": "2026-11-21",
+  "version": "3.52.22",
+  "updatedAt": "2026-11-23",
+  "generatedAt": "2026-11-23",
   "intro": {
     "what": "SillyTavern 长期记忆扩展：自动提取 / 注入 / 维护剧情记忆。",
     "highlights": [
@@ -16,6 +16,14 @@
     "notes": ""
   },
   "changelog": [
+    {
+      "version": "3.52.22",
+      "date": "2026-11-23",
+      "title": "总览「⚡ 立即 AI 摘要」改为全量分批（从最早开始 · 每批 10 条 · 连续到完成）",
+      "points": [
+        "登记：批次档 docs/history/P10c175-立即摘要全量分批.md### 一、旧行为非 silent 路径起点 = effLast - feedFloors + 1（…"
+      ]
+    },
     {
       "version": "3.52.21",
       "date": "2026-11-21",

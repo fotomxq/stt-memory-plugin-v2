@@ -172,8 +172,8 @@ await (async () => {
     await panelAction('abortAnalysis', {});
     const r2 = await panelAction('clearFloors', {});
     R.assert('B5（v2.52.0）面板接线：⚡ 立即 AI 摘要 触发批量并回填完成文案；总览不再出现「清除已处理记录」（改属设定→数据管理）', (() => {
-        return batchArgs && batchArgs.silent === false && abortCalled === 1 && r2.ok === true
-            && String(note.html).indexOf('摘要完成：2 段（每段 ≤4 个正文） · 读取楼层 4-9 · 新增 3 条') >= 0
+        return batchArgs && batchArgs.silent === false && batchArgs.allPending === true && batchArgs.batchSize === 10 && abortCalled === 1 && r2.ok === true
+            && String(note.html).indexOf('摘要完成：0 批 · 2 段（每段 ≤4 个正文） · 读取楼层 4-9 · 新增 3 条') >= 0
             && String(note.html).indexOf('data-ftt-action="clearFloors"') < 0
             && String(note.html).indexOf('🧵 管线状态') >= 0;
     })(), { batchArgs, abortCalled, r2, note: String(note.html).match(/data-ftt-note>[^<]*/) });

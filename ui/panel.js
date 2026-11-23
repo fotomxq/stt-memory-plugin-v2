@@ -2301,15 +2301,19 @@ export async function panelAction(action, payload) {
             }
             const pendN = (() => { try { return (typeof hooks.pending === 'function') ? (hooks.pending({}) || []).length : 0; } catch (e) { return 0; } })();
             const perN = summaryChunkSize();
-            setNote('AI 摘要分析中…（' + (pendN ? (pendN + ' 个未摘要楼层 · ') : '') + '分段批量摘要：每段 ≤' + perN + ' 个正文，与「第 N 楼」同一条分析管线）');
+            setNote('AI 摘要分析中…（' + (pendN ? (pendN + ' 个未摘要楼层 · ') : '') + '分 10 条一批、每段 ≤' + perN + ' 个正文，与「第 N 楼」同一条分析管线）');
             ps.busy = true;                                  // 兼容旧文本口径（真实忙位由 extractBusy 给出）
             renderPanel();                                   // ① 立刻可见（按钮转圈 + 两个入口禁用 + 管线行出现）
             try { panelNotify('info', 'AI 摘要：开始分析' + (pendN ? (' ' + pendN + ' 个未摘要楼层') : '未摘要楼层') + '（分段，每段 ≤' + perN + ' 个正文）…'); } catch (e) { /* 忽略 */ }
-            const r = await hooks.autoSummary({ silent: false });
+            // v3.52.22（用户要求）：**有未分析楼层** → 从最早开始、每批 10 条、连续分析到完成；
+            //   没有未分析楼层 → 沿用旧口径（按 `feedFloors` 窗口重跑最近楼层，保持既有行为/冒烟契约）。
+            const r = await hooks.autoSummary(pendN > 0
+                ? { silent: false, allPending: true, batchSize: 10 }
+                : { silent: false });
             ps.busy = false;
             const okAll = !!(r && r.ok);
             setNote(okAll
-                ? ('摘要完成：' + r.segments + ' 段（每段 ≤' + Number(r.chunkSize || perN) + ' 个正文） · 读取楼层 ' + r.floors + ' · 新增 ' + r.added + ' 条' + (r.aborted ? '（中断：剩余 ' + r.aborted + ' 段未分析）' : ''))
+                ? ('摘要完成：' + (Number(r.batches) || 0) + ' 批 · ' + r.segments + ' 段（每段 ≤' + Number(r.chunkSize || perN) + ' 个正文） · 读取楼层 ' + r.floors + ' · 新增 ' + r.added + ' 条' + (r.aborted ? '（中断：剩余 ' + r.aborted + ' 段未分析）' : ''))
                 : ('未完成：' + String((r && r.reason) || '未知') + (r && r.failed ? '（失败 ' + r.failed + ' 段）' : '')));
             try {
                 panelNotify(okAll ? 'success' : 'warning', okAll
