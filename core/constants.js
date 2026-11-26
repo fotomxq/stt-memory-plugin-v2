@@ -7,7 +7,7 @@
 export const MODULE_NAME = 'ftt_memory_v2';
 
 /** 代码版本（与 manifest.json 的 version 必须一致，由 scripts/check-version-sync.js 校验） */
-export const VERSION = '3.52.22';   // v3.52.22（用户要求）：总览「⚡ 立即 AI 摘要」改为从最早开始、每批 10 条连续分析到完成（自动分析仍 1 层/次）
+export const VERSION = '3.52.23';   // v3.52.23（用户报告）：补整份分析提示词的输入字符上限（aiPromptMaxChars 60000）—— 段内预算只管本轮正文，此前总量无闸
 
 /** 扩展目录名（ST 挂载路径：/scripts/extensions/third-party/<folder>；用于模板渲染与自检） */
 export const EXTENSION_FOLDER = 'third-party/ftt-memory-v2';

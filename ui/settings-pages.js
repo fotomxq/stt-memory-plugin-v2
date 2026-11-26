@@ -336,6 +336,12 @@ export const SETTINGS_CONTROLS = {
             "hint": "避免一次提交超长上下文：按累计正文字符数提前断段；单楼本身超长时仍独占一段（并由硬上限兜底）。"
         },
         {
+            "key": "aiPromptMaxChars",
+            "label": "分析请求的输入字符上限（整份提示词；默认 60000，0 = 不限）",
+            "type": "text",
+            "hint": "超过上限时按「世界书参考 → 条目索引 → 货币账本 → 本轮正文 → 系统提示词」的顺序裁剪；未超限时逐字节不变。"
+        },
+        {
             "key": "summaryFailMarkAfter",
             "label": "同段连续失败几次后标记已处理（停止自动重投）",
             "type": "text",
@@ -1388,7 +1394,7 @@ export function analyzePageHtml(controls) {
     const used = {};
     const row = (k) => { const c = byKey[k]; if (!c) return ''; used[k] = true; return settingsControlHtml(c); };
     // v3.52.17（用户报告 AI 分析失控）：三项防失控参数与「分段读取楼层数」同归「分析范围」
-    const scope = ['summaryChunkSize', 'summarySegMaxChars', 'summaryFailMarkAfter', 'autoExtractGapMs'].map(row).filter(Boolean).join('\n');
+    const scope = ['summaryChunkSize', 'summarySegMaxChars', 'aiPromptMaxChars', 'summaryFailMarkAfter', 'autoExtractGapMs'].map(row).filter(Boolean).join('\n');
     // v3.49.3（用户报告「情节的自动分段统计…会提交巨量数据」）：本组新增两项**体量上界**（每批字符预算 / 一次最多几批）
     const segKeys = ['plotSegmentBatchAtoms', 'plotSegmentMaxChars', 'plotSegmentMaxBatches', 'plotSegmentReserveRecent', 'plotSegmentProtectManual', 'plotSegmentIncremental', 'plotSegmentTextLimit'];   // v3.50.4：+ 保留最近 N 条
     const seg = segKeys.map(row).filter(Boolean).join('\n');

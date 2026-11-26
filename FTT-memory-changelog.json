@@ -1,9 +1,9 @@
 {
   "name": "FTT记忆组件",
   "title": "SillyTavern 长期记忆扩展（V2 原生扩展）",
-  "version": "3.52.22",
-  "updatedAt": "2026-11-23",
-  "generatedAt": "2026-11-23",
+  "version": "3.52.23",
+  "updatedAt": "2026-11-26",
+  "generatedAt": "2026-11-26",
   "intro": {
     "what": "SillyTavern 长期记忆扩展：自动提取 / 注入 / 维护剧情记忆。",
     "highlights": [
@@ -16,6 +16,15 @@
     "notes": ""
   },
   "changelog": [
+    {
+      "version": "3.52.23",
+      "date": "2026-11-26",
+      "title": "分析提示词的输入字符上限（整份提示词闸门 · 默认 60000）",
+      "points": [
+        "用户报告：（原话）：「近期更新造成token暴增，实测发现每次发送24万token用来分析一层剧情。请核对限制器是不是失效了；其次token发送上限限制呢？」",
+        "登记：批次档 docs/history/P10c176-分析提示词输入上限.md### 一、核对结论限制器没有失效，但只覆盖了「本轮正文」：summarySegMaxChars（…"
+      ]
+    },
     {
       "version": "3.52.22",
       "date": "2026-11-23",

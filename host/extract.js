@@ -18,6 +18,7 @@ import { buildSummaryPrompt } from '../core/prompt.js';
 // v2.61.0（用户要求：「提取记忆优化，第一步先校对时钟等基本信息，然后再去提取」）
 import { calibrateBasics, withBasics, atomsSignature, recalibrateAfterExtract } from './preflight.js';
 import { extractJsonObject, hashText } from '../core/util.js';
+import { fitPromptBudget } from '../core/prompt-budget.js';   // v3.52.23：整份分析提示词的输入字符上限
 import { mergeDelta } from '../core/ingest.js';
 import { scheduleAutoRepairOnMergeFail, bumpRepairOp } from '../core/repair.js';
 import { scheduleParallelWeave, jsExtractKeywords, setParallelLastKeywords, parallelLastKeywords } from '../core/parallel.js';
@@ -213,6 +214,26 @@ export function summaryDimsForPrompt(dimsOverride) {
         // v3.47.0（W16 数-22）：V2 增量维度**追加在 V1 清单之后** —— 未启用时不追加（V1 路径逐字不变）
         return base.concat(V2_SUMMARY_DIM_KEYS.filter((d) => keys.indexOf(d) >= 0));
     } catch (e) { return V1_SUMMARY_DIM_KEYS.slice(); }
+}
+
+/** v3.52.23：分析提示词的**总量闸门**（`cfg.aiPromptMaxChars`）——
+ *   未超限逐字节不变；超限按优先级裁剪并留痕（调试日志 + 结果字段），绝不静默。
+ * @returns {{messages:Array, info:object}}
+ */
+function guardPromptBudget(messages) {
+    try {
+        const cap = Number(cfg && cfg.aiPromptMaxChars) || 0;
+        const fit = fitPromptBudget(messages, cap);
+        if (fit.truncated) {
+            try {
+                dbgLog('摘要', {
+                    action: '分析提示词超上限 → 已按预算裁剪', cap: fit.cap,
+                    charsBefore: fit.charsBefore, charsAfter: fit.charsAfter, dropped: fit.dropped.slice(0, 6),
+                });
+            } catch (e) { /* 忽略 */ }
+        }
+        return { messages: fit.messages, info: fit };
+    } catch (e) { return { messages: messages, info: null }; }
 }
 
 /** 提示词 → ST generateRaw 的入参（V1 是 messages 数组：首条 system，其余并入 prompt） */
@@ -422,7 +443,8 @@ export async function analyzeFloor(floorId, opts) {
         const calib = calibrateBasics({ text: text });
         lastPreflight = calib;
         // ② 再用「已校对的基本信息 + 正文」去提取
-        const messages = withBasics(await buildSummaryPrompt(text, dims), calib);
+        const guarded = guardPromptBudget(withBasics(await buildSummaryPrompt(text, dims), calib));
+        const messages = guarded.messages;
         // v2.35.0：主路径 target（V1 `overrideMain = { preset: cfg.activeApiPreset || undefined, ... }`，v1.206 14789）
         const args = Object.assign(promptToGenerateArgs(messages), { target: resolveApiTarget({ purpose: 'main' }) });
         const resp = await genTracked(gen, args, '单楼分析', '请求 AI（第 ' + Number(floorId) + ' 楼）');
@@ -466,7 +488,8 @@ export async function analyzeFloor(floorId, opts) {
             added: Number(mr.added) || 0, total: Number(mr.total) || 0, chars: String(resp.text || '').length, ms: ms,
             dims: Object.keys(delta).slice(0, 12), keywords: kws, text: String(resp.text || '').slice(0, LAST_EXTRACT_TEXT_CAP),
         });
-        return { ok: true, added: mr.added, total: mr.total, chars: String(resp.text || '').length, ms, deltaKeys: Object.keys(delta), postCalib: postCalib };
+        return { ok: true, added: mr.added, total: mr.total, chars: String(resp.text || '').length, ms, deltaKeys: Object.keys(delta), postCalib: postCalib,
+            promptChars: (guarded.info ? guarded.info.charsAfter : 0), promptTruncated: !!(guarded.info && guarded.info.truncated) };
     } catch (e) {
         extractState.fail += 1;
         extractState.lastReason = String((e && e.message) || e);
@@ -596,7 +619,8 @@ export async function analyzeSegment(start, end, opts) {
         const calib = calibrateBasics({ text: text });
         lastPreflight = calib;
         // ② 再提取
-        const messages = withBasics(await buildSummaryPrompt(text, dims), calib);
+        const guarded = guardPromptBudget(withBasics(await buildSummaryPrompt(text, dims), calib));
+        const messages = guarded.messages;
         // v2.35.0：主路径 target（V1 `overrideMain = { preset: cfg.activeApiPreset || undefined, ... }`，v1.206 14789）
         const args = Object.assign(promptToGenerateArgs(messages), { target: resolveApiTarget({ purpose: 'main' }) });
         const resp = await genTracked(gen, args, '批量摘要', '请求 AI（第 ' + s0 + '-' + e0 + ' 楼）');
@@ -632,7 +656,8 @@ export async function analyzeSegment(start, end, opts) {
             dims: Object.keys(delta).slice(0, 12), keywords: (() => { try { return jsExtractKeywords(text); } catch (e2) { return []; } })(),
             text: lastSegmentText,
         });
-        return { ok: true, added: mr.added, total: mr.total, chars: text.length, ms, floorStart: s0, floorEnd: e0, deltaKeys: Object.keys(delta), postCalib: postCalib, filterFallback: filterFallback };
+        return { ok: true, added: mr.added, total: mr.total, chars: text.length, ms, floorStart: s0, floorEnd: e0, deltaKeys: Object.keys(delta), postCalib: postCalib,
+            promptChars: (guarded.info ? guarded.info.charsAfter : 0), promptTruncated: !!(guarded.info && guarded.info.truncated), filterFallback: filterFallback };
     } finally {
         extractState.activeSeg = null;
     }

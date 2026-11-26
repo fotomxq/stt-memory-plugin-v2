@@ -175,6 +175,10 @@ const defaultCfg = {
     //   · summarySegMaxChars：**每段请求的正文字符预算**（0 = 不限；超预算时提前收口成更小的段）
     //   · summaryFailMarkAfter：同一段连续失败 N 次 → **标记已处理**（停止自动重投；内容变化会自动重试）
     //   · autoExtractGapMs：自动提取的**最小间隔**（同一批事件合并；避免高频次反复分析）
+    // v3.52.23（用户报告「每次发送 24 万 token 分析一层剧情」）：**整份分析提示词的输入字符上限** ——
+    //   此前只有「本轮正文」的段内预算（`summarySegMaxChars`）与单段硬上限，最终 systemPrompt + prompt
+    //   总量**没有任何闸**。超限按「世界书参考 → 已有条目索引 → 货币账本 → 本轮正文 → 系统提示词」顺序裁剪。
+    aiPromptMaxChars: 60000,
     summarySegMaxChars: 8000,
     summaryFailMarkAfter: 3,
     autoExtractGapMs: 8000,
