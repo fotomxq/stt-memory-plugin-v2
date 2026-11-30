@@ -19,6 +19,7 @@ import { cleanText } from '../core/html-text.js';
 import { activeAtoms } from '../core/merge.js';   // v3.5.0：楼层突变判定取「可见情节」的最新楼层
 // v3.40.0（`docs/D16` A1）：台账标记要带**聊天归属**，否则换聊天后「这一楼已分析」会被别的聊天冒领。
 import { currentChatKey } from '../core/chat-scope.js';
+import { LOG_CAPS } from '../core/log-caps.js';   // v3.52.25：日志/台账历史内置上限（单一事实源）
 
 /**
  * v3.40.0（`docs/D16` A1）：台账标记的**归属键** —— 写标记时记下当前聊天标识，读标记时只认本聊天。
@@ -364,7 +365,7 @@ export function migrateProcessedFloorsV170() {
         }
         // v3.26.4：丢弃一律留痕（旧口径此处不留痕 → 恢复聊天后无法按内容归位）
         try { if (droppedMarks.length) rememberDroppedMarks(droppedMarks); } catch (e) { /* 忽略 */ }
-        state.processedFloors = next.slice(-5000);
+        state.processedFloors = next.slice(-LOG_CAPS.processedFloors);   // v3.52.25：内置上限（默认 2000）
         state.processedVer = processedVerTag();
         if (next.length) state.lastKnownFloor = Math.max(Number(state.lastKnownFloor) || -1, Math.max.apply(null, next.map((x) => x.f)));
         log('摘要', { action: 'v1.84 旧标记批量迁移', migrated: refreshed, dropped: dropped, keptNoText: keptNoText });

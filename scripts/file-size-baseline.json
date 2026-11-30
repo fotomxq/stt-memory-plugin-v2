@@ -3,7 +3,7 @@
   "margin": 40,
   "files": {
     "ui/panel.js": 3842,
-    "index.js": 2781,
+    "index.js": 2823,
     "adapters/store.js": 1823,
     "ui/debug.js": 1860,
     "core/config.js": 708

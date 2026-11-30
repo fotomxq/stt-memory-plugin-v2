@@ -1,9 +1,9 @@
 {
   "name": "FTT记忆组件",
   "title": "SillyTavern 长期记忆扩展（V2 原生扩展）",
-  "version": "3.52.24",
-  "updatedAt": "2026-11-30",
-  "generatedAt": "2026-11-30",
+  "version": "3.52.25",
+  "updatedAt": "2026-11-26",
+  "generatedAt": "2026-11-26",
   "intro": {
     "what": "SillyTavern 长期记忆扩展：自动提取 / 注入 / 维护剧情记忆。",
     "highlights": [
@@ -16,6 +16,14 @@
     "notes": ""
   },
   "changelog": [
+    {
+      "version": "3.52.25",
+      "date": "2026-11-26",
+      "title": "设置里「日志 / 台账历史」内置上限（超出自动删除，只动辅助数据）",
+      "points": [
+        "登记：批次档 docs/history/P10c178-日志台账历史上限.md### 一、内置上限（core/log-caps.js#LOG_CAPS，单一事实源）* 已分析楼层…"
+      ]
+    },
     {
       "version": "3.52.24",
       "date": "2026-11-30",

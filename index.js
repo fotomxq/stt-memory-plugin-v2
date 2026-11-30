@@ -32,6 +32,7 @@ import { setFloorTrimHooks, floorTrimStatus, floorTrimPrecheck, floorTrimApply, 
 import { writeFloorBackup } from './adapters/floor-backup.js';
 import { deleteStateFile } from './adapters/user-file.js';   // v3.52.15：备份只保留 3 个（兜底清理）
 import { applyPlannedMapPurge, mapLegacyStats } from './core/map-purge.js';   // v3.52.20：地图设计下线的数据清理（到点执行）
+import { enforceLogCaps } from './core/log-caps.js';   // v3.52.25：日志/台账历史内置上限（载入后自动收敛）
 import { notifyHooks } from './core/model/runtime.js';
 import { mountSettingsPanel, unmountSettingsPanel, panelMountInfo, setPanelStatus, refreshPanelStatus } from './ui/settings-panel.js';
 import { installMenuEntry, ensureMenuEntry, uninstallMenuEntry, unbindMenuWatch, menuInfo } from './ui/menu.js';
@@ -893,6 +894,8 @@ export async function init() {
     try { setPanelStatus(panelStatusSnapshot()); refreshPanelStatus(); } catch (e) { /* 忽略 */ }
     // B7-2：启动对账（纯被动）—— 读服务端最新 → 原子合并 → 快照链并集 → 同步日志交叉合并；
     //   清单命中时零大文件下载；失败静默（绝不阻塞初始化与发送）。
+    // v3.52.25（用户要求）：**日志 / 台账历史内置上限** —— 载入完成后统一收敛（只动辅助数据，不碰记忆本体）。
+    try { const lc = enforceLogCaps(); if (lc && lc.changed) { try { debugLogPush('存储', { action: '日志/台账历史上限：载入后自动收敛', trimmed: lc.trimmed }); } catch (e2) { /* 忽略 */ } } } catch (e) { /* 忽略 */ }
     try { void storageBootstrap(); } catch (e) { /* 忽略 */ }
     // v3.52.20（`docs/history/P10c172` 的下一版动作）：**地图数据清理到点执行** ——
     //   v3.52.19 已下线场景地图设计（存量数据保留）；本版（= `MAP_PURGE_VERSION`）按计划把地图数据清干净。
