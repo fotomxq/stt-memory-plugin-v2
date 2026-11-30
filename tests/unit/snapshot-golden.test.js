@@ -99,8 +99,8 @@ R.assert('S5 整理：创建过程**自带整理**（链长不超上限、根唯
     }
     const st1 = snapshotStats();
     const autoOk = state.snapStore.length <= SNAP_CAP && st1.root === 1 && st1.total <= SNAP_CAP;
-    const idem = snapshotConsolidate();                       // 已在限内 → 幂等（不折叠）
-    // 强制超限：直接塞入 20 个空增量，再整理 → 应折叠 15 个批次
+    const idem = snapshotConsolidate();                       // 已在限内 → 幂等（不裁剪）
+    // 强制超限：直接塞入 20 个空增量，再整理 → 应删除最旧增量直到 ≤ 3（v3.52.24）
     for (let i = 0; i < 20; i++) {
         state.snapStore.push({ id: 'dummy' + i, kind: 'incr', ts: new Date(Date.now() + i).toISOString(), baseId: state.snapStore[0].id, hash: 'h', atomsHashes: {}, atoms: {}, deleted: {} });
     }
@@ -110,7 +110,7 @@ R.assert('S5 整理：创建过程**自带整理**（链长不超上限、根唯
     const rootId = state.snapStore.filter((x) => x.kind === 'root')[0].id;
     const r = snapshotRestore(rootId);
     return autoOk && idem.folded === 0 && idem.changed === false
-        && over > SNAP_CAP && c.folded >= 15 && c.changed === true && st2.total <= SNAP_CAP   // while 循环按批次折叠直至 ≤ 上限
+        && over > SNAP_CAP && c.dropped >= 18 && c.changed === true && st2.total <= SNAP_CAP   // 删除最旧增量直至 ≤ 3
         && r.ok === true && state.atoms.length > 0;
 })(), (() => { try { const st2 = snapshotStats(); return { total: st2.total, root: st2.root }; } catch (e) { return String(e.message); } })());
 

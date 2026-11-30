@@ -72,11 +72,12 @@ tombSet('atoms', 'new', 9000);
 tombSet('memories', 'm1', 5000);
 const l2 = recycleBinList();
 A('A6 维度按固定序（情节在记忆之前）、维度内按时间倒序', J(l2.items.map((x) => x.dim + ':' + x.id)) === J(['atoms:new', 'atoms:old', 'memories:m1']), J(l2.items.map((x) => x.dim + ':' + x.id)));
-A('A7 外框：超出 `RECYCLE_BIN_MAX` 时截断并如实报「共 N 条」', (() => {
+A('A7 外框（v3.52.24）：超出 `RECYCLE_BIN_MAX`（6）时**自动永久删除**最旧记录，只保留 6 条', (() => {
     boot();
     for (let i = 0; i < RECYCLE_BIN_MAX + 5; i++) tombSet('atoms', 'k' + i, 1000 + i);
     const r = recycleBinList();
-    return r.items.length === RECYCLE_BIN_MAX && r.total === RECYCLE_BIN_MAX + 5 && r.truncated === 5;
+    return r.items.length === RECYCLE_BIN_MAX && r.total === RECYCLE_BIN_MAX && r.truncated === 0
+        && Object.keys((state.deleted || {}).atoms || {}).length === RECYCLE_BIN_MAX;
 })(), 'total=' + recycleBinList().total);
 A('A8 空墓碑 → 空清单（界面据此不渲染区块）', (() => { boot(); return recycleBinList().total === 0 && recycleBinSectionHtml() === ''; })(), 'n/a');
 

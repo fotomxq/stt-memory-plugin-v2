@@ -7,7 +7,7 @@
 export const MODULE_NAME = 'ftt_memory_v2';
 
 /** 代码版本（与 manifest.json 的 version 必须一致，由 scripts/check-version-sync.js 校验） */
-export const VERSION = '3.52.23';   // v3.52.23（用户报告）：补整份分析提示词的输入字符上限（aiPromptMaxChars 60000）—— 段内预算只管本轮正文，此前总量无闸
+export const VERSION = '3.52.24';   // v3.52.24（用户要求）：最近删除只保留 6 条（超出永久删除）；快照最多 3 条（超出自动删除）
 
 /** 扩展目录名（ST 挂载路径：/scripts/extensions/third-party/<folder>；用于模板渲染与自检） */
 export const EXTENSION_FOLDER = 'third-party/ftt-memory-v2';

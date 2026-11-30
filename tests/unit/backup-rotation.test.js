@@ -37,8 +37,8 @@ function boot() {
 }
 
 // ---------- A 快照上限 5 ----------
-A('A1 常量：`SNAP_CAP = 5` · `SNAP_BATCH = 2`（保留窗仍是 30 天）', (() => {
-    return SNAP_CAP === 5 && SNAP_BATCH === 2;
+A('A1 常量：`SNAP_CAP = 3` · `SNAP_BATCH = 1`（v3.52.24：快照最多 3 条；保留窗仍是 30 天）', (() => {
+    return SNAP_CAP === 3 && SNAP_BATCH === 1;
 })(), 'n/a');
 A('A2 根 + 8 个增量 → 整理后链长 ≤ 5（根 + 增量合计），覆盖不丢', (() => {
     const st = boot();

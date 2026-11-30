@@ -52,12 +52,13 @@ function bootWith(snaps) {
     return st;
 }
 
-A('A1 常量与 UI 说明：`SNAP_RETAIN_DAYS` = 30（保留窗）/ `SNAP_CAP` = **5**（v3.52.15 用户要求：快照只保留 5 条）；快照区块**如实写明可回滚范围**（含「并入根：档位变少，内容不丢」）', (() => {
+A('A1 常量与 UI 说明：`SNAP_RETAIN_DAYS` = 30（保留窗）/ `SNAP_CAP` = **3**（v3.52.24 用户要求：快照最多保留 3 条，超出自动删除）；快照区块**如实写明可回滚范围**（含「并入根：档位变少，内容不丢」）', (() => {
     bootWith([mkSnap('root_1', 'root', 1, { a: '1' })]);        // 渲染统计行需要内核态（否则 state 为 null）
     const html = String(snapshotSectionHtml() || '');
-    return SNAP_RETAIN_DAYS === 30 && SNAP_CAP === 5
+    return SNAP_RETAIN_DAYS === 30 && SNAP_CAP === 3
         && html.indexOf('可回滚范围') >= 0 && html.indexOf('最近 30 天') >= 0
-        && html.indexOf('并入根') >= 0 && html.indexOf('内容不丢') >= 0;
+        && html.indexOf('并入根') >= 0 && html.indexOf('内容不丢') >= 0
+        && html.indexOf('最多保留 <b>3 条</b>') >= 0 && html.indexOf('删除最旧的快照') >= 0;
 })(), (() => { try { bootWith([mkSnap('root_1', 'root', 1, { a: '1' })]); return String(snapshotSectionHtml()).slice(0, 220); } catch (e) { return String(e.message); } })());
 
 A('A2 超窗增量**并入根**（档位消失、计数如实回报 `aged`）；窗内增量**原样保留**（不误伤）', (() => {
@@ -101,12 +102,12 @@ A('A4 全窗内（都很新）→ **不动**：`aged === 0`、链长不变（保
     return res.aged === 0 && st.snapStore.length === 3 && res.folded === 0;
 })(), (() => J(state.snapStore.map((s) => s.id)))());
 
-A('A5 超上限仍按既有 R2 口径合并（保留窗与总量整理**互不代替**）：31 条新快照 → `folded > 0` 且总数降到 ≤ `SNAP_CAP`', (() => {
+A('A5 超上限（v3.52.24）→ **自动删除最旧增量**：31 条新快照后 `dropped > 0` 且总数 ≤ `SNAP_CAP`（只删档位、不动记忆本体）', (() => {
     const many = [mkSnap('root_1', 'root', 5, { r: '0' })];
     for (let i = 0; i < 30; i++) many.push(mkSnap('i' + i, 'incr', 4, { ['k' + i]: 'h' + i }));
     const st = bootWith(many);
     const res = snapshotConsolidate();
-    return res.aged === 0 && res.folded > 0 && st.snapStore.length <= SNAP_CAP && res.roots === 1;
+    return res.aged === 0 && res.dropped > 0 && st.snapStore.length <= SNAP_CAP && res.roots === 1;
 })(), (() => J({ len: state.snapStore.length, folded: (state.snapStore || []).length }))());
 
 R.done();

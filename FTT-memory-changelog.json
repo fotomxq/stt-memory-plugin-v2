@@ -1,9 +1,9 @@
 {
   "name": "FTT记忆组件",
   "title": "SillyTavern 长期记忆扩展（V2 原生扩展）",
-  "version": "3.52.23",
-  "updatedAt": "2026-11-26",
-  "generatedAt": "2026-11-26",
+  "version": "3.52.24",
+  "updatedAt": "2026-11-30",
+  "generatedAt": "2026-11-30",
   "intro": {
     "what": "SillyTavern 长期记忆扩展：自动提取 / 注入 / 维护剧情记忆。",
     "highlights": [
@@ -16,6 +16,14 @@
     "notes": ""
   },
   "changelog": [
+    {
+      "version": "3.52.24",
+      "date": "2026-11-30",
+      "title": "最近删除只留 6 条（超出永久删除）；快照最多 3 条（超出自动删除）",
+      "points": [
+        "登记：批次档 docs/history/P10c177-最近删除6条与快照3条.md### 一、最近删除* RECYCLE_BIN_MAX 10 → 6；新增 trimRecyc…"
+      ]
+    },
     {
       "version": "3.52.23",
       "date": "2026-11-26",

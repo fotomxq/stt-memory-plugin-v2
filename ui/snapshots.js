@@ -119,7 +119,10 @@ export function snapshotSectionHtml() {
         '<div class="ftt-hint">保存时自动做的本地备份，用于回滚到某个时刻；清空快照不影响记忆本体。</div>',
         // v3.46.0（`docs/D22` W9 `数-32` / U189 ⑤）：**如实说明可回滚范围** —— 保留窗把超窗增量并入根后，
         //   「能回滚到的档位」= 保留窗内的快照点 + 根；**内容一个字节不丢**（并入根）。
-        '<div class="ftt-hint">可回滚范围 = <b>最近 ' + snapRetainDays() + ' 天</b>内的快照点 + 根快照（超窗的增量会被<b>并入根</b>：档位变少，内容不丢）。</div>',
+        // v3.52.24（用户要求「快照最多保留 3 条，超出自动删除」）：总量上限 3，超出**删除最旧的快照档位**
+        //   （只减少可回滚档位，不碰任何记忆数据本体；保留窗 30 天内超窗增量仍并入根——两条规则互不代替）。
+        '<div class="ftt-hint">可回滚范围 = <b>最近 ' + snapRetainDays() + ' 天</b>内的快照点 + 根快照（超窗的增量会<b>并入根</b>：档位变少，内容不丢）；'
+            + '快照最多保留 <b>3 条</b>，超出自动<b>删除最旧的快照</b>（只减档位，不动记忆数据）。</div>',
         '<div class="ftt-row">',
         '<button class="ftt-btn ftt-sm ftt-primary" data-ftt-action="snapCreate" title="立即把当前全部原子备份成一份全量快照">📸 立即建根快照</button>',
         '<button class="ftt-btn ftt-sm" data-ftt-action="snapConsolidate" title="多个根合并为一个；总量超上限（5 条）时把最早的增量并入根（每次 2 个）">🧹 整理快照链</button>',

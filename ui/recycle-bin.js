@@ -127,7 +127,7 @@ export function recycleBinSectionHtml() {
         + '<button class="ftt-btn ftt-sm' + (selN ? ' ftt-err' : '') + '" data-ftt-action="rbRestore"' + (selN ? '' : ' disabled') + ' title="清除选中条目的墓碑记录（需二次确认；不改任何条目）">♻ 恢复选中（' + selN + '）</button></div>'
         + (last ? ('<div class="ftt-hint">' + esc(last.text) + '</div>') : '')
         + '<div>' + rows + '</div>'
-        + (trunc ? ('<div class="ftt-hint">仅列出最近 ' + items.length + ' 条（共 ' + num(data.total) + ' 条）；**仅列最近 10 条**，更早的墓碑记录仍在，只是不在本视图渲染。</div>') : '')
+        + (trunc ? ('<div class="ftt-hint">仅列出最近 ' + items.length + ' 条（共 ' + num(data.total) + ' 条）；**只保留最近 6 条**，更早的已自动永久删除（不可恢复）渲染。</div>') : '')
         + '</div>';
 }
 

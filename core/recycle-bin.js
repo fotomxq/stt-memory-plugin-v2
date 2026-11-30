@@ -14,12 +14,54 @@
 //
 // 本模块只做纯数据（不 import 上层、不碰宿主/DOM），界面与写盘在 `ui/recycle-bin.js`（`docs/05` §5 **C11**）。
 // ============================================================
-import { state } from './model/runtime.js';
+import { state, saveState, dbgLog } from './model/runtime.js';
 import { DIMENSIONS } from './constants.js';
 import { atomIdentityHash } from './model/hash.js';
 
-/** 列表最多返回多少条（v3.52.13 用户要求：「最近删除只保留最近 10 条」——**只影响本视图**，不动墓碑数据） */
-export const RECYCLE_BIN_MAX = 10;
+/** 列表最多返回多少条（v3.52.24 用户要求：「最近删除历史只保留 6 条，多余自动永久删除」）——
+ *   v3.52.13 的「只影响视图、不动墓碑」已改为**真正清理**：第 7 条起自动从墓碑表永久删除（不可恢复）。
+ *   注意：只删 **id 墓碑**；内容哈希墓碑（`deletedH`）保留 → 同内容不会再被对端复活（= 真正的「永久删除」）。 */
+export const RECYCLE_BIN_MAX = 6;
+
+/**
+ * **把「最近删除」收敛到 `limit` 条**（v3.52.24）：按删除时刻从新到旧保留，其余**永久删除 id 墓碑**。
+ *   · 只动 `state.deleted[维度][id]`；**保留 `deletedH`**（内容墓碑）→ 永久删除后不会被对端复活；
+ *   · 有变更才落盘；幂等（不超过 limit 时零写入）。
+ * @param {number} [limit] 保留条数（默认 `RECYCLE_BIN_MAX`=6）
+ * @returns {{ok:boolean, kept:number, purged:number, total:number}}
+ */
+export function trimRecycleBin(limit) {
+    const cap = Math.max(1, Math.round(Number(limit) > 0 ? Number(limit) : RECYCLE_BIN_MAX));
+    const out = { ok: true, kept: 0, purged: 0, total: 0 };
+    try {
+        const del = objOf(state.deleted);
+        const rows = [];
+        Object.keys(del).forEach((dim) => {
+            const m = objOf(del[dim]);
+            Object.keys(m).forEach((id) => {
+                if (!idOk(id)) return;
+                rows.push({ dim: dim, id: String(id), ts: Number(m[id]) || 0 });
+            });
+        });
+        out.total = rows.length;
+        if (rows.length <= cap) { out.kept = rows.length; return out; }
+        rows.sort((a, b) => (b.ts - a.ts) || (a.id < b.id ? -1 : (a.id > b.id ? 1 : 0)));
+        const drop = rows.slice(cap);
+        for (const r of drop) {
+            try {
+                if (state.deleted && state.deleted[r.dim]) {
+                    delete state.deleted[r.dim][r.id];
+                    if (!Object.keys(state.deleted[r.dim]).length) delete state.deleted[r.dim];
+                }
+            } catch (e) { /* 忽略：单条失败不影响其余 */ }
+        }
+        out.kept = cap;
+        out.purged = drop.length;
+        try { saveState(); } catch (e) { /* 忽略：落盘失败不改变内存已完成的清理 */ }
+        try { dbgLog('删除', { action: '最近删除超过上限 → 永久删除最旧记录（id 墓碑；内容墓碑保留）', limit: cap, purged: out.purged, total: out.total }); } catch (e) { /* 忽略 */ }
+        return out;
+    } catch (e) { return { ok: false, kept: 0, purged: 0, total: 0 }; }
+}
 
 /** 维度数据显示键 → 中文标签（取自 `core/constants.js#DIMENSIONS`，不另立一份口径） */
 const DIM_LABEL = (() => {
@@ -58,6 +100,10 @@ function idOk(id) {
  */
 export function recycleBinList(opts) {
     const max = Math.max(1, Math.round(Number(opts && opts.max) > 0 ? Number(opts.max) : RECYCLE_BIN_MAX));
+    // v3.52.24：常规视图（默认上限）→ **自动永久删除**超出 6 条的最旧记录；内部批量读取（显式大 max）不触发。
+    if (max <= RECYCLE_BIN_MAX) { try { trimRecycleBin(RECYCLE_BIN_MAX); } catch (e) { /* 忽略 */ } }
+    // v3.52.24：常规视图（默认上限）→ **自动永久删除**超出 6 条的最旧记录；内部批量读取（max 显式很大）不触发。
+    if (max <= RECYCLE_BIN_MAX) { try { trimRecycleBin(RECYCLE_BIN_MAX); } catch (e) { /* 忽略 */ } }
     const out = [];
     let total = 0;
     try {

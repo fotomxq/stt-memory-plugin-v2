@@ -20,8 +20,8 @@ import { entryIndexInit, tombstoneSweepPause, tombstoneSweepResume } from './swe
 /** V1 常量：快照总数上限与「并入根的批次」、增量防抖延迟 */
 // v3.52.15（用户要求）：「快照只保留 5 条」—— 总量上限 30 → **5**（根 + 增量合计，含根）。
 //   整理时每次把最早的 `SNAP_BATCH` 个增量并入根快照（可多轮至 ≤5）；内容不丢，只是不再作为独立可回滚档位。
-const SNAP_CAP = 5;
-const SNAP_BATCH = 2;
+const SNAP_CAP = 3;
+const SNAP_BATCH = 1;
 const SNAP_INCR_DELAY = 400;
 /**
  * **保留窗**（天）—— v3.46.0（`docs/D22` W9 `数-32` / U189）：超窗的增量在整理时**并入根快照**
@@ -82,7 +82,7 @@ function renderPanel() { /* no-op：UI 层负责 */ }
     }
     // 快照整理：
     //   R3 全局只允许一个根快照 —— 出现多个按 ts 合并为一个（后根内容覆盖先根，含 deleted 账本）；
-    //   R2 总量 > SNAP_CAP(5) —— 每次把「最早 2 个增量」并入根快照（可多轮至 ≤5 或仅剩根）；
+    //   R2 总量 > SNAP_CAP(3) —— **v3.52.24（用户要求）：超出直接删除最旧的增量**（不再并入根；
     //   **R2b v3.46.0（`docs/D22` W9 `数-32` / U189）：保留窗** —— 超窗（`SNAP_RETAIN_DAYS`）的增量也并入根。
     //     语义：**只减少"能回滚到哪些历史点"的档位数，不删任何数据**（内容被并进根，回滚到根仍完好）；
     //     UI 与文档如实说明「可回滚范围 = 保留窗内的快照点 + 根」。
@@ -120,8 +120,10 @@ function renderPanel() { /* no-op：UI 层负责 */ }
                     changed = true;
                 }
             }
-            // R2：总量超限 → 最早 15 个增量并入根（可多轮）
+            // R2（v3.52.24 用户要求「快照最多保留 3 条，超出自动删除」）：总量超限 → **删除最旧的增量**。
+            //   只删「快照档位」（回滚点），不碰任何记忆数据本体；根快照永不删除（至少保留根）。
             let folded = 0;
+            let dropped = 0;
             // v1.151：上限/批次由「统一存储抽象」的 snapshot 分类策略给出（缺省回退原常量）
             const snapPolicy = (typeof storePolicy === 'function') ? storePolicy('snapshot') : null;
             const capNow = (snapPolicy && snapPolicy.cap > 0) ? snapPolicy.cap : SNAP_CAP;
@@ -129,16 +131,14 @@ function renderPanel() { /* no-op：UI 层负责 */ }
             while ((state.snapStore || []).length > capNow) {
                 const store = state.snapStore;
                 const incrs = store.filter(s => s.kind !== 'root').sort(byTs);
-                const batch = incrs.slice(0, batchNow);
-                if (!root || !batch.length) break;
-                for (const s of batch) snapshotMergeSnap(root, s);
-                const dropIds = new Set(batch.map(s => s.id));
-                state.snapStore = [root, ...store.filter(s => s.id !== root.id && !dropIds.has(s.id))].sort(byTs);
-                folded += batch.length;
+                const oldest = incrs[0];
+                if (!oldest) break;                       // 只剩根 → 不再删（至少保留 1 条）
+                state.snapStore = store.filter(s => s.id !== oldest.id);
+                dropped += 1;
                 changed = true;
             }
             if (changed) saveStateRaw();
-            return { roots: root ? 1 : 0, folded, aged: aged, changed };
+            return { roots: root ? 1 : 0, folded, dropped, aged: aged, changed };
         } catch (e) { warn('快照整理失败', e); return { roots: -1, folded: 0, aged: 0, changed: false }; }
     }
     function snapshotTs() { return new Date().toISOString(); }
@@ -197,7 +197,7 @@ function renderPanel() { /* no-op：UI 层负责 */ }
         } catch (e) { warn('增量快照创建失败', e); return null; }
     }
     function trimSnapshots() {
-        // 不再「挤最旧增量」—— 上限 30，超出把最早 15 个增量并入根快照；多根自动合并为单根
+        // v3.52.24：上限 **3**，超出**删除最旧的增量**（只删档位，不碰记忆本体）；多根仍自动合并为单根
         try { snapshotConsolidate(); } catch (e) { /* 忽略：告警/日志写失败不影响主流程 */ }
     }
     // 兜底检测：存在无快照记录的原子（从未被任何快照覆盖）→ 若已有快照则立即增量补全；无任何快照 → 全量根快照

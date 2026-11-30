@@ -51,6 +51,8 @@ export const DEBUG_KINDS = Object.freeze([
     Object.freeze({ kind: '时钟', note: '**剧情时钟**：取值来源与理由、手工强制改写与解除锁定、修复步骤里的时间/地点/人物刷新' }),
     Object.freeze({ kind: '弱化', note: '**内容弱化（NSFW）**：固定规则替换计数、AI 弱化的提交/应用/跳过计数与等级分布' }),
     Object.freeze({ kind: '校对', note: '**提取前校对**：日期 / 时间 / 地点变化的取舍与来源（changed / skipped）' }),
+    // v3.52.24（用户要求）：最近删除 / 快照上限的**自动清理**留痕（id 墓碑清理、快照档位删除）
+    Object.freeze({ kind: '删除', note: '**自动清理**：最近删除超过 6 条 → 永久删除最旧 id 墓碑（内容墓碑保留）；快照超 3 条 → 删除最旧档位。只记计数，不含正文' }),
     Object.freeze({ kind: '楼层', note: '**楼层**：聊天归属更新、楼层收缩与突变识别与修正、删楼备份名（含陈旧标记数）' }),
     Object.freeze({ kind: '管线', note: '**长任务管线**阶段与超时收尾、异常耗时样本（`core/pipeline.js` 的日志钩子）' }),
     Object.freeze({ kind: '异常', note: '**错误与异常**：全局 error / unhandledrejection / 面板动作失败 / 内核告警（**逐条不合并**，避免掩盖问题）' }),

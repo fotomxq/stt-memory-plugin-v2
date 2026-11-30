@@ -45,14 +45,15 @@ const mkDeleted = (n) => {
 };
 
 // ---------- A 最近删除 ----------
-A('A1 `RECYCLE_BIN_MAX = 10`：**列表只列最近 10 条**（视图上限，不动墓碑数据）', (() => {
+A('A1 `RECYCLE_BIN_MAX = 6`：**只保留最近 6 条，多余自动永久删除**（v3.52.24）', (() => {
     boot({ deleted: { memories: mkDeleted(25) } });
     const data = recycleBinList();
     const html = recycleBinSectionHtml();
     const rows = (html.match(/data-ftt-action="rbToggle"/g) || []).length;
-    return RECYCLE_BIN_MAX === 10 && data.items.length === 10 && data.total === 25 && data.truncated === 15
-        && rows === 10 && html.indexOf('仅列最近 10 条') >= 0 && Object.keys(state.deleted.memories).length === 25;
-})(), () => { boot({ deleted: { memories: mkDeleted(25) } }); const d = recycleBinList(); return J({ n: d.items.length, total: d.total, trunc: d.truncated }); });
+    // 25 条墓碑 → 视图只留 6 条，其余 **id 墓碑被永久删除**（不可恢复）；内容墓碑保留
+    return RECYCLE_BIN_MAX === 6 && data.items.length === 6 && data.total === 6 && data.truncated === 0
+        && rows === 6 && Object.keys(state.deleted.memories).length === 6;
+})(), () => { boot({ deleted: { memories: mkDeleted(25) } }); const d = recycleBinList(); return J({ n: d.items.length, total: d.total, left: Object.keys(state.deleted.memories).length }); });
 A('A2 每行**支持手动删除**（`rbPurge`）＋顶部「清空全部记录」（`rbPurgeAll`）；都是危险动作', (() => {
     boot({ deleted: { memories: mkDeleted(3) } });
     const html = recycleBinSectionHtml();
