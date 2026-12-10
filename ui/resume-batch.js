@@ -14,7 +14,6 @@
 //   同一个算法的两种入口 —— 个体档 = 一个角色一次请求；本档 = **一批角色一次请求**（用户要的"减少反复请求"）。
 // ============================================================
 import { state, cfg, saveState } from '../core/model/runtime.js';
-import { snapshotCreateFull } from '../core/snapshots.js';
 import { aiCallText, aiBusy } from '../core/ai-hooks.js';
 import { PROMPT_TEMPLATES_V2 } from '../core/config.js';
 import {
@@ -198,7 +197,6 @@ export async function resumeBatchRun() {
 export function resumeBatchCommit() {
     if (!pending || !pending.roles.length) return { ok: false, note: '履历批量：没有待应用的方案' };
     const plan = { roles: pending.roles, pack: pending.pack };
-    try { snapshotCreateFull(); } catch (e) { /* 快照失败不阻塞 */ }
     const r = resumeBatchApply(plan, {});
     appliedSig = pending.sig || '';
     try {

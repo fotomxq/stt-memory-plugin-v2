@@ -33,6 +33,7 @@ import { writeFloorBackup } from './adapters/floor-backup.js';
 import { deleteStateFile } from './adapters/user-file.js';   // v3.52.15：备份只保留 3 个（兜底清理）
 import { applyPlannedMapPurge, mapLegacyStats } from './core/map-purge.js';   // v3.52.20：地图设计下线的数据清理（到点执行）
 import { enforceLogCaps } from './core/log-caps.js';   // v3.52.25：日志/台账历史内置上限（载入后自动收敛）
+import { purgeRetiredFeatures } from './core/retired-purge.js';   // v3.52.26：快照功能 / 历史删除记录下线后的数据清理
 import { notifyHooks } from './core/model/runtime.js';
 import { mountSettingsPanel, unmountSettingsPanel, panelMountInfo, setPanelStatus, refreshPanelStatus } from './ui/settings-panel.js';
 import { installMenuEntry, ensureMenuEntry, uninstallMenuEntry, unbindMenuWatch, menuInfo } from './ui/menu.js';
@@ -894,6 +895,8 @@ export async function init() {
     try { setPanelStatus(panelStatusSnapshot()); refreshPanelStatus(); } catch (e) { /* 忽略 */ }
     // B7-2：启动对账（纯被动）—— 读服务端最新 → 原子合并 → 快照链并集 → 同步日志交叉合并；
     //   清单命中时零大文件下载；失败静默（绝不阻塞初始化与发送）。
+    // v3.52.26（用户要求）：快照功能 / 历史删除记录已移除 → 清理其存量数据（幂等；只动辅助数据）。
+    try { const rp = purgeRetiredFeatures(); if (rp && rp.changed) { try { debugLogPush('存储', { action: '已移除功能数据清理', removed: rp.removed }); } catch (e2) { /* 忽略 */ } } } catch (e) { /* 忽略 */ }
     // v3.52.25（用户要求）：**日志 / 台账历史内置上限** —— 载入完成后统一收敛（只动辅助数据，不碰记忆本体）。
     try { const lc = enforceLogCaps(); if (lc && lc.changed) { try { debugLogPush('存储', { action: '日志/台账历史上限：载入后自动收敛', trimmed: lc.trimmed }); } catch (e2) { /* 忽略 */ } } } catch (e) { /* 忽略 */ }
     try { void storageBootstrap(); } catch (e) { /* 忽略 */ }

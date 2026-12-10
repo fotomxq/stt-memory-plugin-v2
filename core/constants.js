@@ -7,7 +7,7 @@
 export const MODULE_NAME = 'ftt_memory_v2';
 
 /** 代码版本（与 manifest.json 的 version 必须一致，由 scripts/check-version-sync.js 校验） */
-export const VERSION = '3.52.25';   // v3.52.25（用户要求）：日志/台账历史内置上限（载入后自动收敛，只动辅助数据）
+export const VERSION = '3.52.26';   // v3.52.26（用户要求）：去掉快照功能与历史删除记录（相关设置项移除、不支持回滚）；存量数据启动时清理
 
 /** 扩展目录名（ST 挂载路径：/scripts/extensions/third-party/<folder>；用于模板渲染与自检） */
 export const EXTENSION_FOLDER = 'third-party/ftt-memory-v2';

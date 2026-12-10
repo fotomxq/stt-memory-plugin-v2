@@ -1,5 +1,5 @@
 // ============================================================
-// 单元测试 · v3.52.13：最近删除只列最近 10 条 + 支持手动删除；缓存与日志聚合为一个清理按钮
+// 单元测试 · v3.52.13：缓存与日志聚合为一个清理按钮（最近删除功能已于 v3.52.26 移除）
 //
 // 用户要求（原话）：
 //   1.「最近删除只保留最近10条，同时支持手动删除。」
@@ -16,12 +16,10 @@ import { makeReporter, makeDocument, makeHost, installGlobalHost } from '../harn
 import { cfg, state, setKernelState, setScopeKey, setPersistHooks, setLastMessageId, setLoadPhase } from '../../core/model/runtime.js';
 import { defaultCfg } from '../../core/config.js';
 import { emptyState } from '../../core/state.js';
-import { recycleBinList, RECYCLE_BIN_MAX } from '../../core/recycle-bin.js';
-import { recycleBinSectionHtml, recycleBinAction } from '../../ui/recycle-bin.js';
 import { cacheBulkStats, cacheBulkClear, cacheBulkText } from '../../ui/cache-bulk.js';
 import { panelAction, setPanelHooks2, panelState } from '../../ui/panel.js';
 
-const R = makeReporter('recycle-cache-bulk v3.52.13 最近删除 10 条 / 缓存日志聚合清理');
+const R = makeReporter('cache-bulk v3.52.13 缓存日志聚合清理（v3.52.26 去掉最近删除部分）');
 const A = (n, c, e) => R.assert(n, !!c, e);
 const J = (v) => JSON.stringify(v === undefined ? null : v);
 
@@ -45,34 +43,6 @@ const mkDeleted = (n) => {
 };
 
 // ---------- A 最近删除 ----------
-A('A1 `RECYCLE_BIN_MAX = 6`：**只保留最近 6 条，多余自动永久删除**（v3.52.24）', (() => {
-    boot({ deleted: { memories: mkDeleted(25) } });
-    const data = recycleBinList();
-    const html = recycleBinSectionHtml();
-    const rows = (html.match(/data-ftt-action="rbToggle"/g) || []).length;
-    // 25 条墓碑 → 视图只留 6 条，其余 **id 墓碑被永久删除**（不可恢复）；内容墓碑保留
-    return RECYCLE_BIN_MAX === 6 && data.items.length === 6 && data.total === 6 && data.truncated === 0
-        && rows === 6 && Object.keys(state.deleted.memories).length === 6;
-})(), () => { boot({ deleted: { memories: mkDeleted(25) } }); const d = recycleBinList(); return J({ n: d.items.length, total: d.total, left: Object.keys(state.deleted.memories).length }); });
-A('A2 每行**支持手动删除**（`rbPurge`）＋顶部「清空全部记录」（`rbPurgeAll`）；都是危险动作', (() => {
-    boot({ deleted: { memories: mkDeleted(3) } });
-    const html = recycleBinSectionHtml();
-    const r = recycleBinAction('rbPurge', { rbDim: 'memories', rbId: 'id002' });
-    const left = Object.keys(state.deleted.memories || {}).length;
-    return html.indexOf('data-ftt-action="rbPurge"') >= 0 && html.indexOf('data-ftt-action="rbPurgeAll"') >= 0
-        && r.result.ok === true && r.result.recycleBin.restored === 1 && left === 2
-        && String(r.note).indexOf('已删除') >= 0;
-})(), 'n/a');
-A('A3 `rbPurgeAll`：清空全部墓碑记录（含内容墓碑），列表回到空（区块不渲染）', (() => {
-    boot({ deleted: { memories: mkDeleted(12), items: { x1: 5 } } });
-    const r = recycleBinAction('rbPurgeAll', {});
-    const html = recycleBinSectionHtml();
-    return r.result.ok === true && r.result.recycleBin.restored === 13
-        && Object.keys(state.deleted || {}).every((k) => Object.keys(state.deleted[k] || {}).length === 0)
-        && html === '';
-})(), () => J({ note: recycleBinAction('rbPurgeAll', {}).note }));
-
-// ---------- B 缓存与日志聚合 ----------
 A('B1 `cacheBulkStats`：聚合为「条数 + 大小」，含明细 9 类以内（只读）', (() => {
     boot();
     const st = cacheBulkStats();

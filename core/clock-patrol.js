@@ -19,7 +19,6 @@ import {
 import { latestPlotByFloor } from './recall.js';
 // v2.44.0（用户报告）：手工录入同样可能粘进 HTML（如「码头仓库<br>」）→ 统一清洗后再解析
 import { cleanValue, hasHtmlTag, htmlStats } from './html-text.js';
-import { snapshotCreateFull } from './snapshots.js';
 // v2.37.0「时钟取值追踪」：锚点从哪来（手工 > 当前时钟 > 多数派）、为什么可信、为什么只统计不修改
 import {
     clockTraceStart, clockTraceChain, clockTracePick, clockTraceReject, clockTraceNote,

@@ -1,9 +1,9 @@
 {
   "name": "FTT记忆组件",
   "title": "SillyTavern 长期记忆扩展（V2 原生扩展）",
-  "version": "3.52.25",
-  "updatedAt": "2026-11-26",
-  "generatedAt": "2026-11-26",
+  "version": "3.52.26",
+  "updatedAt": "2026-12-10",
+  "generatedAt": "2026-12-10",
   "intro": {
     "what": "SillyTavern 长期记忆扩展：自动提取 / 注入 / 维护剧情记忆。",
     "highlights": [
@@ -16,6 +16,14 @@
     "notes": ""
   },
   "changelog": [
+    {
+      "version": "3.52.26",
+      "date": "2026-12-10",
+      "title": "去掉快照功能 + 去掉历史删除记录（相关设置项移除；存量数据启动时清理）",
+      "points": [
+        "登记：批次档 docs/history/P10c179-去掉快照与历史删除记录.md### 一、快照功能整体移除* 界面：删除「🧬 快照链」区块与全部快照动作；内核删除 cor…"
+      ]
+    },
     {
       "version": "3.52.25",
       "date": "2026-11-26",

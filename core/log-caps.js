@@ -18,7 +18,6 @@ import { state, saveState, dbgLog } from './model/runtime.js';
 export const LOG_CAPS = Object.freeze({
     processedFloors: 2000,      // 已分析楼层台账（此前 5000）
     processedDropped: 600,      // 丢弃标记（与 host/floors 常量一致）
-    deleted: 6,                 // 最近删除（与 core/recycle-bin.js#RECYCLE_BIN_MAX 一致）
     deletedH: 2000,             // 内容哈希墓碑（此前无上限）
     extractFailures: 200,       // 分析失败记账（core/atomic 层已有同值，这里兜底）
     repairLog: 5,               // 修复日志（与 core/repair.js#REPAIR_LOG_MAX 一致）
@@ -58,25 +57,6 @@ export function enforceLogCaps() {
                 const keep = arr.slice(-LOG_CAPS.processedDropped);
                 trimmed.processedDropped = arr.length - keep.length;
                 state.processedDropped = keep;
-            }
-        } catch (e) { /* 忽略 */ }
-        // ③ 最近删除 id 墓碑：整表超过 6 → 永久删除最旧（与 recycle-bin 同口径）
-        try {
-            const del = (state.deleted && typeof state.deleted === 'object') ? state.deleted : null;
-            if (del) {
-                const rows = [];
-                Object.keys(del).forEach((dim) => {
-                    const m = (del[dim] && typeof del[dim] === 'object') ? del[dim] : {};
-                    Object.keys(m).forEach((id) => rows.push({ dim: dim, id: id, ts: Number(m[id]) || 0 }));
-                });
-                if (rows.length > LOG_CAPS.deleted) {
-                    rows.sort((a, b) => (b.ts - a.ts) || (a.id < b.id ? -1 : (a.id > b.id ? 1 : 0)));
-                    const drop = rows.slice(LOG_CAPS.deleted);
-                    for (const r of drop) {
-                        try { delete del[r.dim][r.id]; if (!Object.keys(del[r.dim]).length) delete del[r.dim]; } catch (e) { /* 忽略 */ }
-                    }
-                    trimmed.deleted = drop.length;
-                }
             }
         } catch (e) { /* 忽略 */ }
         // ④ 内容哈希墓碑：全维度合计保留最新 N 条（每个维度内按时间）

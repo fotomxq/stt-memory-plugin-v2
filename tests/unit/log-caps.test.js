@@ -30,8 +30,8 @@ function boot() {
 const mkFloor = (n) => Array.from({ length: n }, (_, i) => ({ f: i, h: 'h' + i }));
 const mkTs = (n) => { const o = {}; for (let i = 0; i < n; i++) o['id' + i] = 1000 + i; return o; };
 
-A('A1 上限常量：楼层台账 2000 / 丢弃 600 / 最近删除 6 / 内容墓碑 2000 / 失败 200 / 修复日志 5', (() => {
-    return LOG_CAPS.processedFloors === 2000 && LOG_CAPS.processedDropped === 600 && LOG_CAPS.deleted === 6
+A('A1 上限常量：楼层台账 2000 / 丢弃 600 / 内容墓碑 2000 / 失败 200 / 修复日志 5', (() => {
+    return LOG_CAPS.processedFloors === 2000 && LOG_CAPS.processedDropped === 600
         && LOG_CAPS.deletedH === 2000 && LOG_CAPS.extractFailures === 200 && LOG_CAPS.repairLog === 5;
 })(), 'n/a');
 A('A2 超限 → 只删最旧部分并如实回报；记忆本体（atoms / plotSegments）**一条不动**', (() => {
@@ -40,7 +40,6 @@ A('A2 超限 → 只删最旧部分并如实回报；记忆本体（atoms / plot
     st.plotSegments = [{ id: 's1', header: '分段' }];
     st.processedFloors = mkFloor(2500);
     st.processedDropped = Array.from({ length: 900 }, (_, i) => ({ f: i, h: 'd' + i }));
-    st.deleted = { memories: mkTs(10) };
     st.deletedH = { memories: mkTs(2600) };
     st.extractFailures = { '0-1': { n: 1, at: 1 }, '1-2': { n: 2, at: 2 } };
     for (let i = 0; i < 280; i++) st.extractFailures['k' + i] = { n: 1, at: 1000 + i };
@@ -49,7 +48,6 @@ A('A2 超限 → 只删最旧部分并如实回报；记忆本体（atoms / plot
     return r.ok === true && r.changed === true
         && st.processedFloors.length === 2000 && r.trimmed.processedFloors === 500
         && st.processedDropped.length === 600 && r.trimmed.processedDropped === 300
-        && Object.keys(st.deleted.memories).length === 6 && r.trimmed.deleted === 4
         && Object.keys(st.deletedH.memories).length === 2000 && r.trimmed.deletedH === 600
         && Object.keys(st.extractFailures).length === 200 && r.trimmed.extractFailures >= 80
         && st.repairLog.length === 5 && r.trimmed.repairLog === 4
@@ -64,14 +62,11 @@ A('A3 幂等：已在限内 → 零裁剪、不写盘；楼层台账保留的是
     return r1.changed === false && r2.changed === false && st.processedFloors.length === 2000
         && st.processedFloors[0].f === 0 && st.processedFloors[1999].f === 1999;
 })(), 'n/a');
-A('A4 最近删除收敛与 recycle-bin 同口径（保留最新 6 条；内容墓碑单独按维度上限收敛）', (() => {
+A('A4 内容墓碑按维度上限收敛（最近删除功能已移除，不再有其上限）', (() => {
     const st = boot();
-    st.deleted = { memories: { old: 1, mid: 2, new1: 3, new2: 4, new3: 5, new4: 6, new5: 7, new6: 8 } };
     st.deletedH = { atoms: mkTs(2100) };
     const r = enforceLogCaps();
-    const ids = Object.keys(st.deleted.memories).sort();
-    return r.trimmed.deleted === 2 && ids.indexOf('old') < 0 && ids.indexOf('mid') < 0
-        && Object.keys(st.deletedH.atoms).length === 2000;
+    return r.trimmed.deletedH === 100 && Object.keys(st.deletedH.atoms).length === 2000;
 })(), 'n/a');
 
 R.done();

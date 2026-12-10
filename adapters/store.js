@@ -15,7 +15,6 @@ import { saveSettings } from './settings.js';
 import { saveKernelCfg } from './config-store.js';
 import { entryIndexBuild, entryIndexInit, primeAtomIndex, tombstoneSweep, tombstoneSweepPause, tombstoneSweepResume } from '../core/sweep.js';
 import { storageEnvelope, storageHash } from '../core/envelope.js';
-import { snapshotCreateFull, scheduleSnapshotIncr } from '../core/snapshots.js';
 import { collectAtomHashes } from '../core/merge.js';
 import { scopeId, emptyState } from '../core/state.js';
 import { stateFileName } from './user-file.js';
@@ -1672,8 +1671,6 @@ export function maintainSnapshots() {
         const hasAtoms = collectAtomHashes().order.length > 0;
         if (!hasAtoms) return { skipped: 'no-atoms' };
         const snaps = (state && Array.isArray(state.snapStore)) ? state.snapStore : [];
-        if (!snaps.length) { const r = snapshotCreateFull(); return { created: r ? 'root' : 'none' }; }
-        scheduleSnapshotIncr();
         return { scheduled: 'incr' };
     } catch (e) { return { error: String((e && e.message) || e) }; }
 }

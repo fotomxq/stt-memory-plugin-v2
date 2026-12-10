@@ -60,6 +60,7 @@ R.assert('C1 defaultCfg：V1 的 217 键逐值一致（v2.51.0 删除的 10 个�
         'sceneRepairMaxItems', 'repairAggEnabled', 'repairAggMaxItems', 'repairAggMaxChars', 'repairAggMaxDomains', 'constraintCheckEnabled',   // v3.50.22（W2 业-2）：约束机械校验总开关（V2 专有）
     ];
     const V2_STORAGE_ONLY = ['stateFileSlim', 'stateFileGzip',
+    // v3.52.26：`snapshotFile`（快照功能）已移除
     // v3.16.0（用户要求「增加本地文件存储模式，用于替代变量存储」）：本机缓冲的本地文件目录（空 = 不开启）
     // v3.26.0（用户要求「增加选择目录，可手动选择目录」）：用过的目录清单（目录选择器的候选来源之一；
     //   放配置而不是 localStorage —— 目录模式下变量层整体停用，候选清单不能反过来依赖它）
@@ -72,7 +73,9 @@ R.assert('C1 defaultCfg：V1 的 217 键逐值一致（v2.51.0 删除的 10 个�
     //   与上面 10 个时钟键同款登记：删除项必须在 V2 中**不存在**，且不落入「V2 专有键」白名单。
     const REMOVED_V1_KEYS = ['clockForceDegrade', 'clockAnomalyJumpYears', 'clockAutoPatrol', 'clockPatrolAutoFix',
         'clockStoryDayEpoch', 'clockRegexPreset', 'clockDateRegex', 'clockTimeRegex', 'clockLocationRegex', 'clockRelative',
-        'importanceBase', 'importancePerUse'];
+        'importanceBase', 'importancePerUse',
+        // v3.52.26（用户要求）：快照功能移除 → V1 的 `storage.snapshotFile` 有意删除
+        'storage.snapshotFile'];
     // v2.76.0（用户要求）：「各大类支持的默认词条数量限制提高，整体控制在 2000-3000 原子数量支持即可」——
     //   以下 25 个**条数/存储上限**的默认值**有意提高**（V1 逐值相同的口径在此让位于该要求）：
     //   注入条数上限合计 2980（落在 2000-3000），存储上限合计 5600（承载 2-3k 条库存的任意分布）。
@@ -106,7 +109,7 @@ R.assert('C1 defaultCfg：V1 的 217 键逐值一致（v2.51.0 删除的 10 个�
         && RAISED_CAP_KEYS.indexOf(k) < 0 && DEVIATED_KEYS.indexOf(k) < 0 && J(v1[k]) !== J(defaultCfg[k]));
     const stillThere = REMOVED_V1_KEYS.filter((k) => k in defaultCfg);
     const v1s = v1.storage || {}, cur = defaultCfg.storage || {};
-    const storageDiff = Object.keys(v1s).filter((k) => J(v1s[k]) !== J(cur[k]));
+    const storageDiff = Object.keys(v1s).filter((k) => REMOVED_V1_KEYS.indexOf('storage.' + k) < 0 && J(v1s[k]) !== J(cur[k]));
     const storageExtra = Object.keys(cur).filter((k) => !(k in v1s));
     const extra = Object.keys(defaultCfg).filter((k) => !(k in v1));
     // 白名单内的键必须**确实**与 V1 不同（防白名单被滥用成「随便改」）

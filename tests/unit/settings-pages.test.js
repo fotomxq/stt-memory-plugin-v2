@@ -229,7 +229,8 @@ await A('P6 面板接线：settingsSub 切页只影响设定页；数据管理�
         // v2.96.0（用户要求「危险操作放到最后」）：危险区分块名与区块顺序 —— 先「危险操作」横幅，
         //   再 删楼 → 删数据，且**两块都在安全分块之后**
         && page.indexOf('data-ftt-danger-zone') >= 0 && page.indexOf('⚠️ 危险操作（不可恢复）') >= 0
-        && page.indexOf('🗑 删除数据（不可恢复）') >= 0 && page.indexOf('data-ftt-snap-stat') >= 0
+        && page.indexOf('🗑 删除数据（不可恢复）') >= 0
+        && page.indexOf('🧬 快照链') < 0 && page.indexOf('🕳 最近删除') < 0   // v3.52.26：两块功能已移除
         && page.indexOf('data-ftt-action="reset"') > page.indexOf('🗑 删除数据（不可恢复）')
         && page.indexOf('⚠️ 危险操作（不可恢复）') > page.indexOf('🗂 本地缓冲')
         && page.indexOf('✂️ 删除聊天楼层') > page.indexOf('⚠️ 危险操作（不可恢复）')

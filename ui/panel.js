@@ -24,7 +24,6 @@ import { kindFields, deconstructEntry, nodeTableHtml } from './fields.js';   // 
 import { settingsPageHtml, settingsSubTabsHtml, applySettingsControl, SETTINGS_TABS, findSettingsControls, setCfgFlashKey, cfgFlashKeyNow } from './settings-pages.js';
 import { hintDetailsHtml, shortHintHtml, mdBold } from './hints.js';   // v2.59.0 折叠说明；v2.60.0 统一富文本（`**x**` → 粗体）
 import { promptAction } from './prompts.js';
-import { snapshotAction } from './snapshots.js';
 import { refreshLocalCopy } from './buffer-manage.js';   // v3.3.0：清理后刷新本机副本统计
 import { currencyRepairPlan, runCurrencyRepair } from '../core/currency-repair.js';   // v3.15.0：货币修正（机械、可预览）
 // v3.49.0（W21 技-49）：`nsfwSoftenState` / `nsfwLabelStats` 的调用已收口到 `ui/nsfw-count-tick.js`（本文件不再直接全库扫描）
@@ -149,10 +148,9 @@ import { swipeRowHtml, applySwipeRows } from './swipe-rows.js';
 // v3.44.0（`docs/D22` W4 `数-12` / `数-13`）：筛选视图 —— 长期未推进（按剧情时间分档）· 空壳（正文不足 12 字）
 import { entryAgeDays, agingBucketOf, PLAN_AGING_STALE_DAYS } from '../core/plan-aging.js';
 import { isShellEntry } from '../core/shell-guard.js';
-// v3.46.7（`应-1`/`应-8`）：分页状态 `ui/list-pager.js` · 可见范围查询 `ui/list-of.js` · 最近删除 `ui/recycle-bin.js`
+// v3.52.26（用户要求）：分页状态 `ui/list-pager.js` · 可见范围查询 `ui/list-of.js`（最近删除/快照功能已移除）
 import { pageShowMore, pageReset } from './list-pager.js';
 import { listOfInfoWith } from './list-of.js';
-import { RECYCLE_BIN_ACTIONS, recycleBinAction } from './recycle-bin.js';
 import { runDealRepair } from '../core/deal-repair.js';   // v3.51.4：长期收支修复（结合剧情修订；每批 3 条）
 
 export const PANEL_ID = 'ftt-panel';
@@ -1890,7 +1888,6 @@ const DANGER_ACTION_PROMPTS = {
     'syncLogClear': '清空同步日志？\n\n只清除本角色的对账 / 同步记录（含服务端那份），**不影响记忆数据**。',
     'nsfwKwReset': '清空 NSFW 词条库？\n\n将恢复为内置默认词条，你自行添加的词条会全部丢失。此操作不可撤销。',
     'importStateApply': '导入并合并这份存档？\n\n合并规则：相同跳过、新条目插入、变更以文件为准，**不会删除**本地已有记忆。',
-    'snapRestore': '恢复到这个快照？\n\n当前记忆会被快照内容替换（快照之后的新增与修改将丢失）。恢复前建议先「⬇ 导出 JSON 文件」备份。',
     'clearPlotSegments': '清空全部分段总结？\n\n分段总结只归档、不注入，清空后无法找回。此操作不可撤销。',
     // ── v2.99.0（用户要求「传言的清理按钮需二次确认，其他类似高危操作均需二次确认」）──
     //   下列动作此前**没有任何确认**（部分 title 甚至写着「不弹确认」，沿袭 V1）；它们都会**不可逆地清空/覆盖用户数据**。
@@ -1900,8 +1897,6 @@ const DANGER_ACTION_PROMPTS = {
     'closeStale': '把「长期未推进」的计划 / 悬念一次性了结？\n\n了结 = 原文直接删除（V1 口径：已了结只留统计），并级联删除它们的关联行。此操作不可撤销；确认前可先用上方「⌛ 长期未推进」筛选逐条查看。',
     'clearSuspense': '清空全部悬念？\n\n所有悬念（含线索 / 揭晓条件 / 历史）将被删除并留下删除墓碑。此操作不可撤销，建议先备份。',
     'delStateGroup': '删除该角色的全部状态记录？\n\n该角色下的所有状态字段都会被删除并留下墓碑。此操作不可撤销。',
-    'snapshotClear': '清空全部快照？\n\n快照链是自动备份，清空后**无法再回滚到任何历史时刻**（记忆本体不受影响）。此操作不可撤销。',
-    'snapDelete': '删除这个快照？\n\n删除后无法再用它回滚（记忆本体不受影响）。此操作不可撤销。',
     'nsfwRuleReset': '恢复内置默认转化库？\n\n你自定义的固定规则**全部丢失**，只保留内置标准库。此操作不可撤销。',
     'promptResetAll': '全部恢复默认提示词？\n\n你对**所有**提示词模板的修改都会丢失。此操作不可撤销。',
     'promptGroupReset': '本组恢复默认提示词？\n\n你对**本组**提示词模板的修改都会丢失。此操作不可撤销。',
@@ -1924,9 +1919,6 @@ const DANGER_ACTION_PROMPTS = {
     // v3.52.13：手动删除「最近删除」里的墓碑记录（单条 / 全部）——与恢复同一后果（对端可再次写入），文案分开
     // v3.52.16（用户要求）：删除其它存档数据 —— 只删非当前存档，写双墓碑、跨端不复活
     'purgeOtherArchives': '删除「其它存档」的全部数据？\n\n将删除**非当前存档**（同一角色的其它聊天存档）的全部条目、关联行与楼层台账；当前存档与「旧存档遗留」不受影响。删除会写记录（跨端不复活），此操作不可恢复，建议先「⬇ 导出 JSON 文件」备份。',
-    'rbPurge': '删除这条「最近删除」记录？\n\n将清除该条目的墓碑记录；条目正文早已移除，这里不会把它搬回来。清除后**对端可再次写入同一内容**（恢复也正是这个语义）。此操作不可撤销。',
-    'rbPurgeAll': '清空全部「最近删除」记录？\n\n将清除本机该作用域的全部墓碑记录（含内容墓碑）。清掉后对端可再次写入这些内容。此操作不可撤销，建议先「⬇ 导出 JSON 文件」备份。',
-    'rbRestore': '清除选中条目的墓碑记录？\n\n「最近删除」里列出的是**墓碑记录**（按条目 id 与按内容哈希两处）。清除它们 = 解除「这条不许在跨端同步里复活」的约束。\n条目正文在删除时就已经移除了，**这里不会把它搬回来**；此后它可以从备份导入或 AI 提取重新写入。\n注意：其它设备仍保留自己的墓碑记录；换 id 写回的同内容条目在合并后可能再次消失。',
     // ── v3.15.0（用户要求「货币增加修正按钮…」）──
     //   货币修正是**纯机械**的批量删改：会剔除条目、合并冗余、改写单位/额度 → 属不可逆的批量数据操作，必须二次确认。
     'currencyRepairApply': '应用货币修正计划？\n\n将按预览里逐条列出的内容执行：① 剔除不应该被记录的角色货币（幽灵角色 / 未标定角色 / 币种名写成单位词的提取错误 / 空壳）② 合并冗余条目（同归属同币种的别名合并，保留最新额度、不累加）③ 修正计价（单位写法归一、额度缺省用流水净额补齐）。\n\n被剔除与被合并掉的条目都会留删除墓碑（跨端同步不会复活），操作**只减不增**、不可撤销 —— 建议先「⬇ 导出 JSON 文件」备份。',
@@ -2748,18 +2740,6 @@ export async function panelAction(action, payload) {
             setNote(a === 'checkMode' ? ('自查口径：' + (cr.useKeywords ? '按最近关键词' : '按本地召回')) : '已按当前数据刷新注入自查预览');
             result = Object.assign(result, cr);
         }
-        else if (a.indexOf('snap') === 0) {
-            const sr = snapshotAction(a, { id: p.id || (p.snapId || ''), snapId: p.snapId });
-            setNote(sr.ok
-                ? (a === 'snapCreate' ? ('已建根快照 ' + String(sr.id || '').slice(0, 16))
-                    : a === 'snapRestore' ? ('已还原到快照（' + (sr.added || 0) + ' 条原子）')
-                        : a === 'snapDelete' ? ('已删除快照 ' + String(sr.deleted || '').slice(0, 16))
-                            : a === 'snapConsolidate' ? ('已整理：并入根 ' + (sr.folded || 0) + ' 个增量（根 ' + (sr.roots || 0) + '）')
-                                : a === 'snapshotInspect' ? (sr.id ? ('已展开快照内容（' + Number((sr.items || []).length) + ' 条原子）') : '已收起快照内容')
-                                    : '已清空全部快照（记忆本体未动）')
-                : ('快照操作失败：' + String(sr.reason || '未知')));
-            result = Object.assign(result, sr);
-        }
         else if (a.indexOf('prompt') === 0 || a === 'armorPresetImport') {
             // 提示词模板动作：保存/恢复单条/整组/全部 + 破甲预设导入（textarea 取值）
             const key = String(p.promptKey || p.key || '');
@@ -3082,8 +3062,6 @@ export async function panelAction(action, payload) {
             setNote(String(r.note || '货币融合：已完成'));
             result = Object.assign(result, { ok: r.ok !== false, action: a, currencyMerge: r, reason: r.reason || '', made: Number((r.applied && r.applied.mergedRemoved) || 0) });
         }
-        // v3.46.7（`应-8`）：最近删除（勾选 / 全选 / 恢复）—— 形状与提示留在 `ui/recycle-bin.js`
-        else if (RECYCLE_BIN_ACTIONS.indexOf(a) >= 0) { const rb = recycleBinAction(a, p); setNote(rb.note); result = Object.assign(result, rb.result); }
         // v3.47.0（应-20/应-21）：场景页地图子页（切换 / 下钻 / 回退 / 点击插套话）—— 全在 `ui/scene-map.js`
         // ==================== B9-c：投喂标签自动分析（V1 同名动作） ====================
         else if (FEED_SCAN_ACTIONS.indexOf(a) >= 0) {

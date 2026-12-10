@@ -12,7 +12,6 @@
 // 纪律（`docs/D32` §3.7）：**预览不改任何数据**；应用前自动落一次快照（可整轮回退）；一次点击 = **一轮**（不递归）。
 // ============================================================
 import { state, saveState } from '../core/model/runtime.js';
-import { snapshotCreateFull } from '../core/snapshots.js';
 import {
     triPack, triParse, triValidate, triApply, triSig, triLogPush, triNoteText, triDebug, triCfg,
     triBlockReason, TRI_REASON_TEXT, TRI_DIM_LABEL,
@@ -128,7 +127,6 @@ export async function triLinkRun(scope) {
 export function triLinkCommit() {
     if (!pending || !pending.accepted || !pending.accepted.length) return { ok: false, note: '联动构建：没有待应用的方案' };
     const p = pending;
-    try { snapshotCreateFull(); } catch (e) { /* 快照失败不阻塞（§3.7 ⑦ 是"尽力"的回退保障） */ }
     const applied = triApply(p.accepted);
     appliedSig = p.sig || '';
     try {

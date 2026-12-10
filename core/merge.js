@@ -8,7 +8,7 @@
 import { hashText, normalizeList } from './util.js';
 import { state, saveState } from './model/runtime.js';
 // v2.86.0（`docs/D8` R1=B 双指纹）：**身份哈希**用于去重 / 墓碑 / 复活防护；
-//   **变更哈希**仍供快照差异与情节签名使用（见 `core/snapshots.js` / `host/preflight.js`）。
+//   **变更哈希**仍供快照差异与情节签名使用（见 `host/preflight.js`；快照功能已于 v3.52.26 移除）。
 import { atomContentHash, atomIdentityHash } from './model/hash.js';
 import { storageHash } from './model/scalars.js';
 import { ATOM_DIM_KEYS } from './constants.js';

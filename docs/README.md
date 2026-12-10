@@ -346,11 +346,11 @@
 >   ① **范围裁决**：`docs/D22` 全表 47 行未销账中，只取「✅ 裁决已定 **且** 前置已满足」的三行；`⛔ 需先裁决` 与前置未满足者逐条给出排除理由（见批次档 §0）；
 >   ② **`应-1` 列表分页**：新增 `ui/list-pager.js`（展开态 / 步长 50 / 外框 300）与 `ui/list-of.js`（可见范围查询纯函数 + **截断前的匹配总数**）；
 >      一屏 50 条 + 「显示更多」；**搜索 / 筛选变更即重置首屏**；顺带更正计数行分子（原为截断后行数）；`ui/panel.js` 只留 4 处接线（体量棘轮实测 +46 → **+33**，未上调基线）；
->   ③ **`应-8` 最近删除 + 恢复**：新增 `core/recycle-bin.js`（只读清单 + 清墓碑）与 `ui/recycle-bin.js`（勾选 / 渲染 / 落盘）；
+>   ③ **`应-8` 最近删除 + 恢复**：新增 最近删除模块（已移除）（只读清单 + 清墓碑）与 最近删除模块（已移除）（勾选 / 渲染 / 落盘）；
 >      位置在数据管理页**危险区之前**；恢复 = 清 id 墓碑**并成对清内容哈希墓碑**（配对宁可少清不可误清）；
 >      **不把条目正文搬回来**（二次确认文案说在最前）；`DATA_VERSION` 仍 1；
 >   ④ **`应-9` 调试桥提示**：补一句「刷新页面后需重新开启 + 不落盘」，**不改任何存储写入**（Q3 建议①；理由=只读面暴露窗口）；
->   ⑤ **测试**：新增 `tests/unit/list-pager.test.js`（31）· `tests/unit/recycle-bin.test.js`（35）· `tests/unit/debug-bridge-hint.test.js`（14），各带反向探针；
+>   ⑤ **测试**：新增 `tests/unit/list-pager.test.js`（31）· 最近删除单测（已移除）（35）· `tests/unit/debug-bridge-hint.test.js`（14），各带反向探针；
 >   ⑥ **文档**：批次档 `docs/history/P10c98-W15应用维度遗留三行.md`（新）· `docs/D13` / `docs/D19` / `docs/D28` 的 `文件#符号` 引用随实现外移同步（C8 门禁逼出）；
 >   ⑦ **数字口径**：单测 **223 文件 / 3289 断言**（+3 档 / +80）· `core/` 86 → **87** · `ui/` 35 → **38** · `tests/` 250 → **253** · 历史批次档数 218 → **219**；§1 目录树 `history/` → **219 份**、`P10c*` 区间 → **`P10c98`**。
 > v2.88 变更（随 **v3.46.6**：**传言发酵度的剧情时间归一化** —— 用户直接要求）：
@@ -429,8 +429,8 @@
 >      **三处同源**：`FTT.writeLedger()` · 调试桥 **`ftt.writeLedger`**（桥只读 **59 → 60**）· 调试导出 `writeLedger`（命名**不叫 `saveWrites`** —— 桥的写动词守门会把含 `save` 的名字判成写方法，实测踩到已改正）。
 >      **实测定位（`docs/D28` §3.3.5）**：一次「只改 1 条 → 保存 + 载入」= **写 3 次 / 192.1KB** · **读 11 次 / 316.9KB**（`file` 52% / `local` 26% / `shard` 22% / `meta` 1%）→ **读放大集中在载入期**，保存路径**无多余回读**；按纪律**只定位不收敛**。
 >      **新发现**：分片是**维度级**增量（1 条目变化 → 只重传 1 片，但那片是**整维重写** 27.9KB）→ 设计稿验收②「写字节与变化量同阶」**只在维度粒度成立**（条目级要等 `数-27`），已写成回归判据。`[契约]` 项（主文件基准化）按原文**只评估不实施**。
->   ③ **`数-32`**：`core/snapshots.js` 新增 **`SNAP_RETAIN_DAYS = 30`** —— 整理时把**超窗增量并入根快照**（**内容一个字节不丢**，只并掉"独立档位"；新增 `aged` 计数），
->      `ui/snapshots.js` 如实写明**可回滚范围**；等价性由 `tests/unit/snapshot-retain.test.js#A3`（`atomsHashes` 并集逐键不变）锁死。**未做**：`atomsHashes` 字面去重（= `D10` **R2**，归属与 **`技-4`** 冲突须裁决）·
+>   ③ **`数-32`**：快照模块（已移除） 新增 **`SNAP_RETAIN_DAYS = 30`** —— 整理时把**超窗增量并入根快照**（**内容一个字节不丢**，只并掉"独立档位"；新增 `aged` 计数），
+>      快照界面模块（已移除） 如实写明**可回滚范围**；等价性由 快照单测（已移除）（`atomsHashes` 并集逐键不变）锁死。**未做**：`atomsHashes` 字面去重（= `D10` **R2**，归属与 **`技-4`** 冲突须裁决）·
 >      副本收敛（触碰四套副本的灾难恢复路径）· 墓碑保留窗（与 `数-29`/`数-25` 口径强耦合）。
 >   ④ **数字口径**：单测 **215 文件 / 3136 断言** · 冒烟 **224** · 调试桥只读方法数 59 → **60**（写方法仍 0）· `adapters/` 26 → **27**（+`save-ledger.js`）· `tests/` 241 → **244** · 历史批次档数 211 → **212**；§1 目录树 `history/` 计数 → **212 份**、`P10c*` 区间 → **`P10c91`**。
 >   ⑤ **版本位**：本版由用户指定 **v3.46.0**，与 `开发守则.md` §3.1 一致（新增能力 → `3.<minor+1>.0`），**不涉及**前几轮「用户指定 patch 位」的偏离。
@@ -999,7 +999,7 @@ docs/
 ├── 排障-面板不显示.md          # 专项层
 ├── 更新检查机制.md             # 专项层
 ├── reports/                  # **报告层（HTML）**：报告默认 HTML，与来源 MD 同名同前缀、自包含（`开发守则.md` §2.9）；已收录 `docs/reports/D57-城镇发展设计稿.html` 与 `docs/reports/D58-报告HTML化约定设计稿.html`
-└── history/                  # 历史批次层（只读留痕，300 份）
+└── history/                  # 历史批次层（只读留痕，301 份）
     ├── README.md             # 历史层说明 + 命名规则 + 已失效条目前往勘误表
     ├── P0-… P1-… … P7-…      # 基础阶段
     ├── P8 P8b…P8z            # V1 功能对齐批次
@@ -1063,9 +1063,9 @@ docs/
 > 本表由 `scripts/check-docs-facts.js` **逐行实测核对**（表内声明值 ≠ 代码实测值 → 门禁失败）；
 > 单测/冒烟的**断言数与项数**由各自的 runner（`tests/unit/run.js` / `tests/smoke-test.js`）自查。
 
-| 口径 | 权威来源 | 当前值（v3.52.25） |
+| 口径 | 权威来源 | 当前值（v3.52.26） |
 | --- | --- | --- |
-| 版本号 | `manifest.json` / `package.json` / `core/constants.js` / `CHANGELOG.md` 首条（四处一致） | `3.52.25` |
+| 版本号 | `manifest.json` / `package.json` / `core/constants.js` / `CHANGELOG.md` 首条（四处一致） | `3.52.26` |
 | 版本号规则 | `开发守则.md` §3.1（`scripts/check-version-sync.js` 强制） | 在 **`3.XX.XX`** 基础上**追加**：新增能力 → `3.<minor+1>.0`；纯修复 → `3.<minor>.<patch+1>`；**主版本固定 3**（改主版本须用户明确要求）；minor/patch **位数不限**（`3.25.9 → 3.25.10 → 3.100.0` 照常追加）；tag 与版本同名 |
 | 数据模型版本 | `core/constants.js#DATA_VERSION` | `3`（v3.51.0：+`ledger` / +`deals` 两个原子容器；迁移只补容器 + `history` 回填） |
 | 维度数 / 原子层维度数 | `core/constants.js#DIMENSIONS` / `#ATOM_DIM_KEYS` | 17 / 16（v3.47.3：+`maps`；v3.51.0：+`ledger` / +`deals`） |
@@ -1073,7 +1073,7 @@ docs/
 | 提示词模板数 | `core/config.js#PROMPT_TEMPLATES_V2` | 38（v3.45.5：+`resumeRepair`；v3.46.1：+`triLink`；v3.47.0：+`resumeBatch`；**v3.47.3：+`maps`** 地图抽取模板，全文在 `core/map-prompt.js`） |
 | 设定子页数 / 配置控件数 | `ui/settings-pages.js`（`settingsPagesInfo()`） | **15 / 206**（v3.52.17：分析页 +3） |
 | 面板分页数 | `ui/panel.js#PANEL_TABS` | 13 |
-| 单测规模 | `tests/unit/`（`node tests/unit/run.js`） | 276 文件 / 3972 断言 |
+| 单测规模 | `tests/unit/`（`node tests/unit/run.js`） | 273 文件 / 3917 断言 |
 | 冒烟规模 | `tests/smoke-test.js` | 224 项 |
 | 黄金样本 | `tests/fixtures/v1-golden*.json` | 54 份（oracle = 真实 V1 v1.206） |
 | 词条数 | `i18n/zh-cn.json` | 54 条 × 2 语言 |
@@ -1081,7 +1081,7 @@ docs/
 | NSFW 弱级信号词 | `core/nsfw-level.js#NSFW_WEAK_SIGNALS` | 78 条 |
 | 调试桥只读方法数 | `ui/debug.js#buildBridgeMethods` | 62 个（含 `ftt.dataHealth` / `ftt.dataHealthText`，v3.13.0；`ftt.writeStats`，v3.15.1；`ftt.plotScope`，v3.20.0；`ftt.chunkPlan`，v3.23.0；v3.25.0 追加日志/时间线/异常/条目/搜索/配置/楼层/同步日志/批量/探针 10 个；v3.26.0 追加 `ftt.localDir`；v3.42.0 追加 `ftt.tokenCost`；v3.45.1 追加 `ftt.conflicts` / `ftt.conflictLog`（只读：待确认项与记录）；**v3.45.4 追加 `ftt.perf` / `ftt.perfJank` / `ftt.perfTargets` / `ftt.perfBaseline`（性能四件套）+ `ftt.readonly` / `ftt.catalog`（只读清单与调试面口径）；v3.45.9 追加 `ftt.inputBox`（宿主输入框写入能力：探针 / 候选 DOM 事实 / 克隆体演练）；v3.46.0 追加 `ftt.writeLedger`（本次保存的物理写清单）—— 全部只读，写方法 0 个**） |
 | UI 类名数 | `style.css`（`scripts/check-docs-facts.js#uiClassNameCounts` 实测） | **369 / 336**（含 `--modifier` 的去重数 / 剥离 `--modifier` 后的基类数；口径见该函数注释。v3.43.0 `应-11` 起由门禁实测核对，取代 `docs/D9` 长期挂着的「226 · 未登记口径 · 未验证」） |
-| 历史批次档数 | `docs/history/*.md` | 300 份（不含本层 `README.md`） |
+| 历史批次档数 | `docs/history/*.md` | 301 份（不含本层 `README.md`） |
 | 每段正文数（分段口径） | `core/chunk.js#SUMMARY_CHUNK_DEFAULT` | **3**（`cfg.summaryChunkSize` 由它派生；批量摘要 / 多楼·全量提取 / 推演世界共用） |
 
 > `history/` 与仓库其它文档里的数字是**当时的快照**，不随版本更新 —— 与上表冲突时以上表为准；

@@ -91,7 +91,8 @@ function boot(opts) {
     const st = emptyState();
     st.atoms = [];
     for (let i = 0; i < 20; i++) {
-        st.atoms.push({ id: 'gzbuf-a' + i, title: '情节' + i, text: bigText(6), tags: ['码头'], floorStart: i, floorEnd: i });
+        // v3.52.26：快照移除后信封变小 → 加大正文使明文仍 ≥ 压缩阈值（200k）
+        st.atoms.push({ id: 'gzbuf-a' + i, title: '情节' + i, text: bigText(12), tags: ['码头'], floorStart: i, floorEnd: i });
     }
     setKernelState(st);
     return kv;

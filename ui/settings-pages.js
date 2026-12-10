@@ -1036,7 +1036,6 @@ import { CN_KEY_MAP, defaultCfg } from '../core/config.js';
 import { saveKernelCfg } from '../adapters/config-store.js';
 import { worldbookNames } from '../host/worldbook.js';
 import { promptsPageHtml, promptAction } from './prompts.js';
-import { snapshotSectionHtml } from './snapshots.js';
 // v3.50.12（`数-9`）：分段总结 / 遗留摘要的条数上限（与 `core/ingest.js#applyStateBounds` 同一事实源）
 import { PLOT_SEGMENT_MAX, LEGACY_SUMMARY_MAX } from '../core/plot-segment-merge.js';
 import { hintDetailsHtml, paramListHtml, shortHintHtml } from './hints.js';
@@ -1059,7 +1058,6 @@ import { apiPageHtml, dimPresetRowsHtml, parallelChannelFieldHtml } from './api-
 // v2.94.0（`docs/D12` v0.2 §8-E，用户约定）：「设定 → 数据管理」删除到最近 6/10/12 层 —— 只读诊断行取自宿主层
 import { floorTrimStatus, floorTrimPrecheck, FLOOR_TRIM_PRESETS } from '../host/floor-trim.js';
 // v3.46.7（`docs/D22` §4.4 W15 `应-8`）：数据管理页的「🕳 最近删除 + ♻ 恢复」区块（实现全在 `ui/recycle-bin.js`）
-import { recycleBinSectionHtml } from './recycle-bin.js';
 import { groupedSubTabsHtml } from './subtabs.js';   // v3.52.0（W33 应-49）：子标签分段胶囊 + 设定四分组
 import { archiveStats } from '../core/archive-scope.js';   // v3.52.16：删除其它存档数据（条数展示）
 
@@ -1813,15 +1811,10 @@ function pageExtraHtml(pid) {
              *   **分段总结 / 遗留摘要的条数上限与合并口径**在这里如实可见 —— 用户不必去猜「归档会不会无限长」。
              */
             (() => { try { return dataSegmentCapHtml(); } catch (e) { return ''; } })(),
-            // ③ 快照链（只统计 + 动作，明细折叠在「高级」里）—— 安全（自动备份）
-            '<div class="ftt-section"><div class="ftt-sec-title">🧬 快照链（自动备份）</div>', snapshotSectionHtml(), '</div>',
             // ④ 本地缓冲（统计 + 清理；v2.53.0 起从「关于」页迁来；v3.3.0 起补全本机副本 / 命名缓存 / 对账标记 / V1 遗留）
             //   IndexedDB 副本是异步统计 → 渲染出占位，随后 fire-and-forget 取一次并**就地**更新占位文本
             '<div class="ftt-section">', bufferSectionHtml(), '</div>',
             (() => { try { void refreshLocalCopy(); } catch (e) { /* 忽略 */ } return ''; })(),
-            // v3.46.7（`docs/D22` §4.4 W15 `应-8`）：**最近删除 + 恢复** —— 按设计稿原文放在**危险区之前**
-            //   （它本身不是危险动作：只清墓碑记录、不动任何条目；恢复入口就该在用户还没走到「不可恢复」区时就看见）
-            recycleBinSectionHtml(),
 
             // ── v2.96.0（用户要求「危险操作放到最后」）：**危险操作区**永远在页面末尾 ──
             //   开场横幅复用公共件 `.ftt-item--warn`（D9 §4 归属表内，无新增 CSS），把「不可逆」先讲清楚；

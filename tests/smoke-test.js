@@ -2817,7 +2817,6 @@ await assert('BA1 v2.54.0 数据管理页重排：按用途分块（导出/导�
     try {
         await entry.popupAction('tab', { tab: 'settings' });
         await entry.popupAction('settingsSub', { sub: 'data' });
-        await entry.popupAction('snapCreate', {});     // 先建一份快照，确保「统计 + 折叠明细」都有内容
         const h = String((await entry.popupAction('refresh', {})).html || '');
         const at = (s) => h.indexOf(s);
         // ① 分块与顺序（v2.96.0 用户要求「危险操作放到最后」：导出 → 导入 → 快照链 → 本地缓冲 → **危险区**）
@@ -2825,7 +2824,8 @@ await assert('BA1 v2.54.0 数据管理页重排：按用途分块（导出/导�
         const dangerFrom = at('data-ftt-danger-zone');
         const dangerTail = h.slice(dangerFrom);
         const layoutOk = at('📤 导出备份') >= 0 && at('📥 导入存档（合并）') > at('📤 导出备份')
-            && at('🧬 快照链') > at('📥 导入存档（合并）') && at('🗂 本地缓冲') > at('🧬 快照链')
+            && at('🗂 本地缓冲') > at('📥 导入存档（合并）')
+            && at('🧬 快照链') < 0 && at('🕳 最近删除') < 0   // v3.52.26：两个功能已移除
             && dangerFrom > at('🗂 本地缓冲')
             && at('✂️ 删除聊天楼层') > dangerFrom && at('🗑 删除数据（不可恢复）') > at('✂️ 删除聊天楼层')
             && at('data-ftt-action="reset"') > at('🗑 删除数据（不可恢复）')
@@ -2836,11 +2836,8 @@ await assert('BA1 v2.54.0 数据管理页重排：按用途分块（导出/导�
             && dangerTail.indexOf('importStateApply') < 0 && dangerTail.indexOf('data-ftt-import=') < 0
             && h.indexOf('不会删除') >= 0 && h.indexOf('不可恢复') >= 0
             && h.indexOf('以下两块都会写入不可逆的改动') >= 0;
-        // ② 快照：统计行在明处、明细折叠（默认无 open）
-        const snapOk = at('data-ftt-snap-stat') >= 0 && h.indexOf('可还原原子 ') >= 0 && h.indexOf('删除台账 ') >= 0
-            && at('data-ftt-snap-details') > at('data-ftt-snap-stat')
-            && at('data-ftt-action="snapRestore"') > at('data-ftt-snap-details')
-            && h.indexOf('<details class="ftt-details" data-ftt-snap-details>') >= 0;
+        // ② 快照（v3.52.26 已移除）：页面不再出现任何快照区块 / 动作
+        const snapOk = at('data-ftt-snap-stat') < 0 && at('data-ftt-action="snapRestore"') < 0 && h.indexOf('🧬 快照链') < 0;
         // ③ 本地缓冲：数字来自真实持久层（2 条日志 / 1 条简报 / 版本清单），且不出明细
         DL.debugLogClear();
         DL.debugLogPush('摘要', { text: '冒烟缓冲明细甲' });

@@ -14,7 +14,6 @@
 //   两者共用同一条应用与墓碑路径（`core/currency-repair.js#runCurrencyRepair({plan})`）。
 // ============================================================
 import { state, cfg, saveState } from '../core/model/runtime.js';
-import { snapshotCreateFull } from '../core/snapshots.js';
 import { aiCallText, aiBusy } from '../core/ai-hooks.js';
 import { PROMPT_TEMPLATES_V2 } from '../core/config.js';
 import {
@@ -182,7 +181,6 @@ export async function currencyMergeRun(owner) {
 export function currencyMergeCommit() {
     if (!pending || !pending.counts || !pending.counts.total) return { ok: false, note: '货币融合：没有待应用的方案' };
     const plan = pending;
-    try { snapshotCreateFull(); } catch (e) { /* 快照失败不阻塞 */ }
     const r = currencyMergeApply(plan, { quiet: true });
     appliedSig = plan.sig || '';
     try { saveState(); } catch (e) { /* 忽略 */ }
